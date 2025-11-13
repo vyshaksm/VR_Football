@@ -11,9 +11,6 @@ public class UIController : MonoBehaviour
     public TextMeshProUGUI questionText;
     public TextMeshProUGUI lessonHeaderText; // Displays current Lesson Name + Chapter ID
     public Transform optionsRoot; // Where option prefabs (video buttons) are spawned
-    public GameObject scorePopupPrefab; // Popup showing score gained
-    public GameObject wrongPopupPrefab; // Popup for wrong answer
-    public CanvasGroup uiCanvasGroup; // For UI fade animations
 
     void Awake()
     {
@@ -48,54 +45,5 @@ public class UIController : MonoBehaviour
         {
             Destroy(optionsRoot.GetChild(i).gameObject);
         }
-    }
-
-    // Shows popup with gained score
-    public void ShowScoreGain(int amount)
-    {
-        if (scorePopupPrefab != null && optionsRoot != null)
-        {
-            var go = Instantiate(scorePopupPrefab, optionsRoot.parent);
-            var txt = go.GetComponentInChildren<TextMeshProUGUI>();
-            if (txt != null)
-                txt.text = "+" + amount.ToString();
-            Destroy(go, 1.5f);
-        }
-        else
-        {
-            Debug.Log("Score gained: " + amount);
-        }
-    }
-
-    // Shows feedback popup when the answer is wrong
-    public void ShowWrong()
-    {
-        if (wrongPopupPrefab != null && optionsRoot != null)
-        {
-            var go = Instantiate(wrongPopupPrefab, optionsRoot.parent);
-            Destroy(go, 1.5f);
-        }
-        else
-        {
-            Debug.Log("Wrong answer");
-        }
-    }
-
-    // Smoothly fades in/out UI group
-    public IEnumerator FadeUI(float from, float to, float duration)
-    {
-        if (uiCanvasGroup == null) yield break;
-
-        float t = 0f;
-        uiCanvasGroup.alpha = from;
-
-        while (t < duration)
-        {
-            t += Time.deltaTime;
-            uiCanvasGroup.alpha = Mathf.Lerp(from, to, t / duration);
-            yield return null;
-        }
-
-        uiCanvasGroup.alpha = to;
     }
 }

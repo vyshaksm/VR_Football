@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1241bbde29e499d43a2e576707bbfd58, type: 3}
   m_Name: Lesson_2
   m_EditorClassIdentifier: 
-  lessonName: 
-  exercises: []
+  lessonName: Goal Skills
+  exercises:
+  - {fileID: 11400000, guid: b583b7c96c2fba44a924676684f73e08, type: 2}

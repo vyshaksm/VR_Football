@@ -18,7 +18,7 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         // Optionally start the first lesson automatically
-        StartLesson(0);
+        //StartLesson(0);
     }
 
     public void StartLesson(int lessonIndex)
