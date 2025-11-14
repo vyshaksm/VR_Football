@@ -2,6 +2,10 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+/// <summary>
+/// Manages the UI panel that displays a list of available lessons.
+/// It dynamically creates buttons for each lesson found in the GameManager.
+/// </summary>
 public class LessonsPanelManager : MonoBehaviour
 {
     [Header("UI Setup")]
@@ -14,6 +18,9 @@ public class LessonsPanelManager : MonoBehaviour
         PopulateLessons();
     }
 
+    /// <summary>
+    /// Populates the buttonsParent with lesson buttons based on data from the GameManager.
+    /// </summary>
     public void PopulateLessons()
     {
         if (lessonButtonPrefab == null || buttonsParent == null)
@@ -64,14 +71,12 @@ public class LessonsPanelManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Called when a lesson button is clicked.
+    /// </summary>
     private void OnLessonClicked(int lessonIndex)
     {
-        Debug.Log($"[LessonsPanelManager] Selected lesson index: {lessonIndex}");
-
-        // Start the lesson
+        // Start the lesson via the GameManager
         GameManager.Instance.StartLesson(lessonIndex);
-
-        // (Optional) load lesson scene
-        // SceneManager.LoadScene("LessonScene");
     }
 }

@@ -9,6 +9,7 @@ public class ExerciseData : ScriptableObject
     public string id;
     [TextArea]
     public string questionText;
+    public AudioClip questionVoiceClip;
 
     [Header("Video Options")]
     public VideoClip[] videoClips;          // n video clips (options)

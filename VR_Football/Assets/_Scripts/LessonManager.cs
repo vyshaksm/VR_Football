@@ -1,23 +1,31 @@
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections;
-using System;
 
+/// <summary>
+/// Orchestrates the flow of a single lesson, managing exercises,
+/// timers, user selections, and UI panel transitions.
+/// </summary>
 public class LessonManager : MonoBehaviour
 {
     public static LessonManager Instance { get; private set; }
 
     [Header("UI & Prefabs")]
-    public Transform uiRoot;                     // where VideoOption prefabs are instantiated
+    public Transform uiRoot;                     // parent for instantiating video option prefabs
     public GameObject videoOptionPrefab;         // prefab with Button + VideoUIController + VideoOptionUI
-    public TimerUI timerUI;
-    public AnswerResultPanel answerResultPanel;  // result panel instance
+    public TimerUI timerUI;                      // assign your TimerUI instance
+    public AnswerResultPanel answerResultPanel;  // assign the result panel instance in inspector
+
+    [Header("Panels (UI switching)")]
+    public GameObject exercisePanel;             // the main exercise UI panel (to hide/show)
+    public GameObject lessonsPanel;              // lessons list panel (to show when lesson ends)
 
     [Header("Context")]
     public string currentLessonName { get; private set; }
     public string currentChapterId { get; private set; }
 
-    // internal
+    // Internal runtime state
     private ExerciseData currentExercise;
     private string currentRunId;
 
@@ -27,26 +35,51 @@ public class LessonManager : MonoBehaviour
         else Destroy(gameObject);
     }
 
+    #region Lesson / Exercise Loading
+
+    /// <summary>
+    /// Start a lesson (LessonData contains exercises). Initializes a runId for grouping attempts.
+    /// </summary>
     public void LoadLesson(LessonData lesson)
     {
-        if (lesson == null) return;
+        if (lesson == null)
+        {
+            Debug.LogWarning("[LessonManager] LoadLesson called with null.");
+            return;
+        }
 
         currentLessonName = lesson.lessonName;
         int lessonIndex = GameManager.Instance != null ? GameManager.Instance.currentLessonIndex : 0;
         currentChapterId = $"L{lessonIndex + 1}";
 
-        // start run id
+        // Start a new run id
         currentRunId = DataPersistence.Instance != null ? DataPersistence.Instance.StartLessonRun(currentLessonName, currentChapterId) : Guid.NewGuid().ToString();
 
-        GameManager.Instance.currentExerciseIndex = 0;
-        LoadExercise(lesson.exercises[0]);
+        // Reset GameManager's exercise index and load first exercise
+        if (GameManager.Instance != null) GameManager.Instance.currentExerciseIndex = 0;
+        if (lesson.exercises != null && lesson.exercises.Length > 0)
+            LoadExercise(lesson.exercises[0]);
+        else
+            Debug.LogWarning("[LessonManager] Lesson has no exercises.");
     }
 
+    /// <summary>
+    /// Load a single exercise: show question, spawn options (shuffled), start timer.
+    /// </summary>
     public void LoadExercise(ExerciseData exercise)
     {
-        if (exercise == null) return;
+        if (exercise == null)
+        {
+            Debug.LogWarning("[LessonManager] LoadExercise called with null.");
+            return;
+        }
+
+        exercisePanel.SetActive(true);
+        lessonsPanel.SetActive(false);
+
         currentExercise = exercise;
 
+        // Update UI
         if (UIController.Instance != null)
         {
             UIController.Instance.ShowQuestion(exercise.questionText);
@@ -54,14 +87,14 @@ public class LessonManager : MonoBehaviour
             UIController.Instance.ClearOptions();
         }
 
-        // Shuffle spawn order to avoid positional memorization
+        // Spawn options in random order
         int count = exercise.videoClips != null ? exercise.videoClips.Length : 0;
         int[] order = new int[count];
         for (int i = 0; i < count; i++) order[i] = i;
         for (int i = 0; i < count; i++)
         {
             int rnd = UnityEngine.Random.Range(i, count);
-            int tmp = order[i]; order[i] = order[rnd]; order[rnd] = tmp;
+            (order[i], order[rnd]) = (order[rnd], order[i]); // Modern tuple swap
         }
 
         for (int spawnIndex = 0; spawnIndex < count; spawnIndex++)
@@ -73,64 +106,64 @@ public class LessonManager : MonoBehaviour
                 opt.Setup(clipIndex, exercise.videoClips[clipIndex], OnOptionSelected);
         }
 
+        // Timer: always reset then start
         if (timerUI != null)
         {
             timerUI.StopTimer();
             timerUI.ResetTimer();
             timerUI.StartTimer(exercise.timeLimit, OnTimeUp);
         }
+
+        // Optionally play question narration
+        if (currentExercise != null && currentExercise.questionVoiceClip != null)
+        {
+            AudioManager.Instance?.PlayVoice(currentExercise.questionVoiceClip);
+        }
     }
 
+    #endregion
+
+    #region User Actions: selection and timeup
+
     /// <summary>
-    /// Called by VideoOptionUI when an option is clicked.
-    /// selectedIndex is the original clip index (not the spawn order index).
+    /// Called by the VideoOptionUI when a video option is selected.
     /// </summary>
     public void OnOptionSelected(int selectedIndex)
     {
-        // ensure timer stopped
         if (timerUI != null) timerUI.StopTimer();
-
-        // disable options
         DisableAllOptions();
 
         bool correct = (currentExercise != null && selectedIndex == currentExercise.correctIndex);
 
-        // compute points and persist (forward runId)
         int pointsGained = ScoreManager.Instance.ProcessAnswer(currentExercise,
             timerUI != null ? timerUI.TimeRemaining : 0f,
             correct, currentLessonName, currentChapterId, currentRunId);
 
-        // is last exercise?
         var lesson = GameManager.Instance.lessons[GameManager.Instance.currentLessonIndex];
         bool isLastExercise = GameManager.Instance.currentExerciseIndex >= lesson.exercises.Length - 1;
 
-        // totals for UI
         int lessonTotalForThisRun = DataPersistence.Instance != null ? DataPersistence.Instance.GetTotalForRun(currentRunId) : pointsGained;
         int bestScoreForLesson = DataPersistence.Instance != null ? DataPersistence.Instance.GetBestScoreForLesson(currentLessonName, currentChapterId) : lessonTotalForThisRun;
 
-        // Configure PlayAnimation callback: play prefab for selectedIndex if user clicked; if timeup use correctIndex (handled in OnTimeUp).
         Action onPlayAnim = () =>
         {
             if (currentExercise == null) return;
+
             GameObject prefabToPlay = null;
             if (currentExercise.clipAnimationPrefabs != null &&
                 selectedIndex >= 0 && selectedIndex < currentExercise.clipAnimationPrefabs.Length)
             {
                 prefabToPlay = currentExercise.clipAnimationPrefabs[selectedIndex];
             }
-
-            if (prefabToPlay != null && FeedbackManager.Instance != null)
-            {
-                StartCoroutine(FeedbackManager.Instance.PlaySequenceWithSfx(prefabToPlay, correct));
-            }
+            PlayAnswerAnimation(prefabToPlay, correct);
         };
 
         Action onNext = () =>
         {
             if (isLastExercise)
             {
-                // show lessons list or main menu
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Main");
+                if (exercisePanel != null) exercisePanel.SetActive(false);
+                if (lessonsPanel != null) lessonsPanel.SetActive(true);
             }
             else
             {
@@ -138,24 +171,39 @@ public class LessonManager : MonoBehaviour
             }
         };
 
-        if (answerResultPanel != null)
+        Action showPanel = () =>
         {
-            answerResultPanel.Show(correct, pointsGained, onPlayAnim, onNext, isLastExercise, lessonTotalForThisRun, bestScoreForLesson);
+            if (answerResultPanel != null)
+            {
+                answerResultPanel.Show(correct, pointsGained, onPlayAnim, onNext, isLastExercise, lessonTotalForThisRun, bestScoreForLesson);
+            }
+            else
+            {
+                StartCoroutine(FallbackPlayThenNext(correct, selectedIndex, isLastExercise));
+            }
+        };
+
+        // Play feedback voice first, then show panel.
+        if (correct)
+        {
+            AudioManager.Instance?.PlayCorrectVoice();
+            showPanel();
         }
         else
         {
-            // fallback: play then proceed
-            StartCoroutine(FallbackPlayThenNext(correct, selectedIndex));
+            AudioManager.Instance?.PlayWrongVoice();
+            showPanel();
         }
     }
 
+    /// <summary>
+    /// Time has run out for the current exercise.
+    /// </summary>
     public void OnTimeUp()
     {
         if (timerUI != null) timerUI.StopTimer();
         DisableAllOptions();
 
-        // treat time up as wrong for scoring, but PlayAnimation should show the correct clip's prefab
-        //bool correctForScoring = false;
         int pointsGained = ScoreManager.Instance.ProcessAnswer(currentExercise, 0f, false, currentLessonName, currentChapterId, currentRunId);
 
         var lesson = GameManager.Instance.lessons[GameManager.Instance.currentLessonIndex];
@@ -167,65 +215,102 @@ public class LessonManager : MonoBehaviour
         Action onPlayAnim = () =>
         {
             if (currentExercise == null) return;
+
             int correctClip = currentExercise.correctIndex;
             GameObject prefabToPlay = null;
-            if (currentExercise.clipAnimationPrefabs != null && correctClip >= 0 && correctClip < currentExercise.clipAnimationPrefabs.Length)
+            if (currentExercise.clipAnimationPrefabs != null &&
+                correctClip >= 0 && correctClip < currentExercise.clipAnimationPrefabs.Length)
+            {
                 prefabToPlay = currentExercise.clipAnimationPrefabs[correctClip];
-
-            if (prefabToPlay != null && FeedbackManager.Instance != null)
-                StartCoroutine(FeedbackManager.Instance.PlaySequenceWithSfx(prefabToPlay, true));
+            }
+            PlayAnswerAnimation(prefabToPlay, true);
         };
 
         Action onNext = () =>
         {
             if (isLastExercise)
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Main");
+            {
+                if (exercisePanel != null) exercisePanel.SetActive(false);
+                if (lessonsPanel != null) lessonsPanel.SetActive(true);
+            }
             else
+            {
                 GameManager.Instance.NextExercise();
+            }
         };
 
-        if (answerResultPanel != null)
+        Action showPanel = () =>
         {
-            // show panel: scored 0 for timeup
-            answerResultPanel.Show(false, pointsGained, onPlayAnim, onNext, isLastExercise, lessonTotalForThisRun, bestScoreForLesson);
-        }
-        else
-        {
-            // fallback: play correct animation then continue
-            StartCoroutine(FallbackPlayThenNext(true, -1));
-        }
-    }
-
-    IEnumerator FallbackPlayThenNext(bool playCorrectPrefab, int selectedIndex)
-    {
-        GameObject prefabToPlay = null;
-        if (currentExercise != null)
-        {
-            if (playCorrectPrefab)
+            if (answerResultPanel != null)
             {
-                int c = currentExercise.correctIndex;
-                if (currentExercise.clipAnimationPrefabs != null && c >= 0 && c < currentExercise.clipAnimationPrefabs.Length)
-                    prefabToPlay = currentExercise.clipAnimationPrefabs[c];
+                answerResultPanel.Show(false, pointsGained, onPlayAnim, onNext, isLastExercise, lessonTotalForThisRun, bestScoreForLesson);
             }
             else
             {
-                if (selectedIndex >= 0 && currentExercise.clipAnimationPrefabs != null && selectedIndex < currentExercise.clipAnimationPrefabs.Length)
-                    prefabToPlay = currentExercise.clipAnimationPrefabs[selectedIndex];
+                StartCoroutine(FallbackPlayThenNext(true, -1, isLastExercise));
             }
-        }
+        };
 
-        if (prefabToPlay != null && FeedbackManager.Instance != null)
-            yield return StartCoroutine(FeedbackManager.Instance.PlaySequenceWithSfx(prefabToPlay, playCorrectPrefab));
-        else
-            yield return new WaitForSeconds(0.5f);
-
-        GameManager.Instance.NextExercise();
+        AudioManager.Instance?.PlayTimeUpVoice();
+        showPanel();
     }
 
+    #endregion
+
+    #region Helpers / Placeholders
+
+    /// <summary>
+    /// Disable all option buttons under the uiRoot to prevent multiple clicks.
+    /// </summary>
     void DisableAllOptions()
     {
         if (uiRoot == null) return;
-        var buttons = uiRoot.GetComponentsInChildren<UnityEngine.UI.Button>(true);
+        var buttons = uiRoot.GetComponentsInChildren<Button>(true);
         foreach (var b in buttons) b.interactable = false;
     }
+
+    /// <summary>
+    /// Fallback path used if AnswerResultPanel not present.
+    /// </summary>
+    IEnumerator FallbackPlayThenNext(bool playCorrectPrefab, int selectedIndex, bool isLastExercise)
+    {
+        GameObject prefabToPlay = null;
+
+        if (currentExercise != null)
+        {
+            int clipIndex = playCorrectPrefab ? currentExercise.correctIndex : selectedIndex;
+            if (currentExercise.clipAnimationPrefabs != null &&
+                clipIndex >= 0 && clipIndex < currentExercise.clipAnimationPrefabs.Length)
+            {
+                prefabToPlay = currentExercise.clipAnimationPrefabs[clipIndex];
+            }
+        }
+
+        PlayAnswerAnimation(prefabToPlay, playCorrectPrefab);
+
+        // short pause 
+        yield return new WaitForSeconds(0.25f);
+
+        // **FIXED:** Now correctly handles the last exercise case
+        if (isLastExercise)
+        {
+            if (exercisePanel != null) exercisePanel.SetActive(false);
+            if (lessonsPanel != null) lessonsPanel.SetActive(true);
+        }
+        else
+        {
+            GameManager.Instance.NextExercise();
+        }
+    }
+
+    /// <summary>
+    /// Placeholder stub for playing an answer animation.
+    /// Implement animation logic here in the future.
+    /// </summary>
+    private void PlayAnswerAnimation(GameObject animationPrefab, bool correct)
+    {
+        // (Implementation to be added)
+    }
+
+    #endregion
 }

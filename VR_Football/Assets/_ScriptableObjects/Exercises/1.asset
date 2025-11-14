@@ -20,7 +20,6 @@ MonoBehaviour:
   - {fileID: 32900000, guid: f1c2796153ac37b4cae639d09e96c211, type: 3}
   - {fileID: 32900000, guid: d8fe59fa5418a3542906b9d6b3e90268, type: 3}
   correctIndex: 3
-  animationPrefab: {fileID: 0}
-  wrongAnimationPrefab: {fileID: 0}
   timeLimit: 30
   basePoints: 100
+  clipAnimationPrefabs: []
