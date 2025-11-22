@@ -7,7 +7,7 @@ using UnityEngine;
 [Serializable]
 public class AttemptRecord
 {
-    public string runId;         // NEW: id for a single lesson run
+    public string runId;
     public string lessonName;
     public string chapterId;
     public string exerciseId;
@@ -23,7 +23,6 @@ public class PlayerRecord
     public string id;
     public int totalScore;
     public List<AttemptRecord> attempts;
-    // Add fields like lessonsCompleted, achievements, etc.
 }
 
 public class DataPersistence : MonoBehaviour
@@ -36,45 +35,87 @@ public class DataPersistence : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+
         DontDestroyOnLoad(gameObject);
         filePath = Path.Combine(Application.persistentDataPath, "playerdata.json");
         Load();
     }
 
     /// <summary>
-    /// Call at the start of a lesson to get a new runId (returns GUID).
-    /// </summary>
-    public string StartLessonRun(string lessonName, string chapterId)
-    {
-        // we generate a new run id and optionally could write a "run start" entry (not necessary)
-        return Guid.NewGuid().ToString();
-    }
-
-    /// <summary>
-    /// Record an attempt and include runId so we can compute per-run totals later.
+    /// The Core Logic: Saves score ONLY if it is higher than previous best.
     /// </summary>
     public void RecordAttempt(string runId, string lessonName, string chapterId, string exerciseId, bool correct, int points, float timeRemaining)
     {
-        if (record == null) record = new PlayerRecord { id = System.Guid.NewGuid().ToString(), totalScore = 0, attempts = new List<AttemptRecord>() };
+        if (record == null) InitializeRecord();
 
-        // update total score (global)
-        record.totalScore += points;
+        // 1. Find if we already played this exercise
+        AttemptRecord existingAttempt = record.attempts.Find(a =>
+            a.lessonName == lessonName &&
+            a.exerciseId == exerciseId
+        );
 
-        // record attempt entry
-        var attempt = new AttemptRecord
+        if (existingAttempt != null)
         {
-            runId = runId,
-            lessonName = lessonName,
-            chapterId = chapterId,
-            exerciseId = exerciseId,
-            correct = correct,
-            points = points,
-            timeRemaining = timeRemaining,
-            timestamp = DateTime.UtcNow.ToString("o") // ISO 8601 UTC
-        };
+            // 2. If new score is worse or equal, DO NOT SAVE.
+            if (existingAttempt.points >= points)
+            {
+                Debug.Log($"[DataPersistence] New score ({points}) <= Best ({existingAttempt.points}). Ignoring.");
+                return;
+            }
 
-        record.attempts.Add(attempt);
+            // 3. If new score is BETTER, update the record.
+            Debug.Log($"[DataPersistence] New High Score for {exerciseId}! Updating from {existingAttempt.points} to {points}.");
+
+            // Adjust global total
+            record.totalScore = record.totalScore - existingAttempt.points + points;
+
+            // Update the existing entry
+            existingAttempt.points = points;
+            existingAttempt.correct = correct;
+            existingAttempt.timeRemaining = timeRemaining;
+            existingAttempt.runId = runId;
+            existingAttempt.timestamp = DateTime.UtcNow.ToString("o");
+        }
+        else
+        {
+            // 4. First time playing this exercise
+            Debug.Log($"[DataPersistence] First time saving {exerciseId}. Score: {points}");
+            record.totalScore += points;
+
+            var newAttempt = new AttemptRecord
+            {
+                runId = runId,
+                lessonName = lessonName,
+                chapterId = chapterId,
+                exerciseId = exerciseId,
+                correct = correct,
+                points = points,
+                timeRemaining = timeRemaining,
+                timestamp = DateTime.UtcNow.ToString("o")
+            };
+            record.attempts.Add(newAttempt);
+        }
+
         Save();
+    }
+
+    public string StartLessonRun(string lessonName, string chapterId)
+    {
+        return Guid.NewGuid().ToString();
+    }
+
+    // Helper for UI to get all records
+    public List<AttemptRecord> GetAllAttempts()
+    {
+        if (record == null || record.attempts == null) return new List<AttemptRecord>();
+        return record.attempts;
+    }
+
+    // Helper to get total best score for a specific lesson
+    public int GetLessonBestScore(string lessonName)
+    {
+        if (record == null || record.attempts == null) return 0;
+        return record.attempts.Where(a => a.lessonName == lessonName).Sum(a => a.points);
     }
 
     public void Save()
@@ -91,51 +132,19 @@ public class DataPersistence : MonoBehaviour
     {
         if (File.Exists(filePath))
         {
-            var json = File.ReadAllText(filePath);
             try
             {
+                var json = File.ReadAllText(filePath);
                 record = JsonUtility.FromJson<PlayerRecord>(json);
                 if (record.attempts == null) record.attempts = new List<AttemptRecord>();
             }
-            catch (Exception)
-            {
-                // if parse fails, reinitialize to avoid null refs
-                record = new PlayerRecord { id = System.Guid.NewGuid().ToString(), totalScore = 0, attempts = new List<AttemptRecord>() };
-            }
+            catch { InitializeRecord(); }
         }
-        else record = new PlayerRecord { id = System.Guid.NewGuid().ToString(), totalScore = 0, attempts = new List<AttemptRecord>() };
+        else InitializeRecord();
     }
 
-    // -------------------------
-    // Query helpers
-    // -------------------------
-
-    /// <summary>
-    /// Sum of points for the provided runId (this lesson attempt).
-    /// </summary>
-    public int GetTotalForRun(string runId)
+    private void InitializeRecord()
     {
-        if (record == null || record.attempts == null) return 0;
-        return record.attempts.Where(a => a.runId == runId).Sum(a => a.points);
-    }
-
-    /// <summary>
-    /// Best (max) run total for a lesson (group attempts by runId and take max sum).
-    /// </summary>
-    public int GetBestScoreForLesson(string lessonName, string chapterId)
-    {
-        if (record == null || record.attempts == null) return 0;
-
-        var filtered = record.attempts.Where(a => a.lessonName == lessonName && a.chapterId == chapterId);
-        if (!filtered.Any()) return 0;
-
-        // group by runId and sum each group's points
-        var best = filtered
-            .GroupBy(a => a.runId)
-            .Select(g => g.Sum(x => x.points))
-            .DefaultIfEmpty(0)
-            .Max();
-
-        return best;
+        record = new PlayerRecord { id = Guid.NewGuid().ToString(), totalScore = 0, attempts = new List<AttemptRecord>() };
     }
 }

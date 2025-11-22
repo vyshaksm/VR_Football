@@ -7,6 +7,8 @@ public class GameManager : MonoBehaviour
     public LessonData[] lessons;
     public int currentLessonIndex;
     public int currentExerciseIndex;
+    public GameObject dataPanel;
+    public GameObject lessonPanel;
 
     void Awake()
     {
@@ -46,5 +48,18 @@ public class GameManager : MonoBehaviour
             yield return ResultsManager.Instance.ShowResults();
         else
             yield return null;
+    }
+
+    public void ShowDataPanel()
+    {
+        dataPanel.SetActive(true);
+        lessonPanel.SetActive(false);
+        SavedDataUI.Instance.LoadAndDisplayData();
+    }
+
+    public void ShowLessonPanel()
+    {
+        dataPanel.SetActive(false);
+        lessonPanel.SetActive(true);
     }
 }

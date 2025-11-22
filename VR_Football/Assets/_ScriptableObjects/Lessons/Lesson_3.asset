@@ -12,5 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1241bbde29e499d43a2e576707bbfd58, type: 3}
   m_Name: Lesson_3
   m_EditorClassIdentifier: 
-  lessonName: 
-  exercises: []
+  lessonName: Dribble skills
+  exercises:
+  - {fileID: 11400000, guid: b583b7c96c2fba44a924676684f73e08, type: 2}
+  - {fileID: 11400000, guid: abbc5a38ea6ef4c44a6ecc6303ac8894, type: 2}
+  - {fileID: 11400000, guid: 657195abdfe6bcd45b128ac43b83daa0, type: 2}

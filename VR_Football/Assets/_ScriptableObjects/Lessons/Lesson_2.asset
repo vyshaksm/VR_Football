@@ -15,3 +15,5 @@ MonoBehaviour:
   lessonName: Goal Skills
   exercises:
   - {fileID: 11400000, guid: b583b7c96c2fba44a924676684f73e08, type: 2}
+  - {fileID: 11400000, guid: abbc5a38ea6ef4c44a6ecc6303ac8894, type: 2}
+  - {fileID: 11400000, guid: 657195abdfe6bcd45b128ac43b83daa0, type: 2}
