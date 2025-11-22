@@ -9,6 +9,9 @@ public class GameManager : MonoBehaviour
     public int currentExerciseIndex;
     public GameObject dataPanel;
     public GameObject lessonPanel;
+    public GameObject lessonsPanel;
+    public GameObject mainmenuPanel;
+    public GameObject loginPanel;
 
     void Awake()
     {
@@ -61,5 +64,33 @@ public class GameManager : MonoBehaviour
     {
         dataPanel.SetActive(false);
         lessonPanel.SetActive(true);
+    }
+
+    public void OpenLessonPanel()
+    {
+        if (DataPersistence.Instance.ActivePlayer == null)
+        {
+            // 2. WARNING: Show message if null
+            if (FeedbackUI.Instance != null)
+                FeedbackUI.Instance.ShowWarning("Select a player to continue!");
+
+            Debug.Log("Access Denied: No player selected.");
+            return;
+        }
+        lessonsPanel.SetActive(true);
+        mainmenuPanel.SetActive(false);
+    }
+
+    public void OpenMainMenuPanel()
+    {
+        lessonsPanel.SetActive(false);
+        mainmenuPanel.SetActive(true);
+    }
+
+    public void OpenLoginPanel()
+    {
+        lessonsPanel.SetActive(false);
+        mainmenuPanel.SetActive(false);
+        loginPanel.SetActive(true);
     }
 }

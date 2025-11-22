@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using TMPro; // Needed for the name text
 
 public class SavedDataUI : MonoBehaviour
 {
@@ -10,43 +11,66 @@ public class SavedDataUI : MonoBehaviour
     [SerializeField] private GameObject lessonEntryPrefab;
     [SerializeField] private Transform contentParent;
 
+    [Header("New UI")]
+    [SerializeField] private TextMeshProUGUI currentPlayerNameText; // Drag your header text here
+
     private void Start()
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+
+        // Initial load
         LoadAndDisplayData();
     }
 
-    // Call this via OnEnable or manually when opening the panel
+    private void OnEnable()
+    {
+        // Refresh every time the panel is opened
+        LoadAndDisplayData();
+    }
+
     public void LoadAndDisplayData()
     {
-        // 1. Clear existing UI
+        // 1. Clear existing UI rows
         foreach (Transform child in contentParent) Destroy(child.gameObject);
 
-        // 2. Get saved data
-        var allAttempts = DataPersistence.Instance.GetAllAttempts();
+        // 2. SAFETY: Check dependencies
+        if (DataPersistence.Instance == null || GameManager.Instance == null) return;
 
-        // 3. Loop through Game Manager Lessons (To find ALL exercises, played or not)
-        if (GameManager.Instance == null || GameManager.Instance.lessons == null) return;
+        // 3. CHECK: Is a player logged in?
+        if (DataPersistence.Instance.ActivePlayer == null)
+        {
+            if (currentPlayerNameText != null)
+                currentPlayerNameText.text = "No Player Selected";
+            return;
+        }
 
+        // 4. DISPLAY: Show the active player's name at the top
+        if (currentPlayerNameText != null)
+        {
+            currentPlayerNameText.text = $"Player: {DataPersistence.Instance.ActivePlayer.playerName}";
+        }
+
+        // 5. GET DATA: Fetch attempts ONLY for this player
+        var allAttempts = DataPersistence.Instance.GetActivePlayerAttempts();
+
+        // 6. Loop through all defined lessons in GameManager
         foreach (var lessonData in GameManager.Instance.lessons)
         {
             string lessonName = lessonData.lessonName;
             int displayTotalScore = 0;
             List<string> detailsLines = new List<string>();
 
-            // Get saved data just for this lesson
+            // Filter attempts for this specific lesson
             var savedLessonAttempts = allAttempts.Where(a => a.lessonName == lessonName).ToList();
 
-            // 4. Loop through exercises in this lesson
+            // 7. Loop through exercises to calculate "Best" or "Nil"
             for (int i = 0; i < lessonData.exercises.Length; i++)
             {
                 var exerciseObj = lessonData.exercises[i];
-
-                // CRITICAL: This must match how you saved it in LessonManager (currentExercise.name)
                 string exerciseIdToCheck = exerciseObj.name;
 
-                // Find best score for this specific exercise
+                // Find best score for this exercise
                 var bestAttempt = savedLessonAttempts
                     .Where(a => a.exerciseId == exerciseIdToCheck)
                     .OrderByDescending(a => a.points)
@@ -59,13 +83,14 @@ public class SavedDataUI : MonoBehaviour
                 }
                 else
                 {
+                    // SHOW NIL if no data found
                     detailsLines.Add($"{exerciseIdToCheck}: Nil");
                 }
             }
 
             string detailsBlock = string.Join("\n", detailsLines);
 
-            // 5. Spawn UI Entry
+            // 8. Spawn the UI Entry
             GameObject newEntry = Instantiate(lessonEntryPrefab, contentParent);
             LessonStatsEntry entryScript = newEntry.GetComponent<LessonStatsEntry>();
 

@@ -16,6 +16,7 @@ public class LessonManager : MonoBehaviour
     [Header("Panels")]
     public GameObject exercisePanel;
     public GameObject lessonsPanel;
+    public GameObject mainmenuPanel;
 
     [Header("Context")]
     public string currentLessonName { get; private set; }

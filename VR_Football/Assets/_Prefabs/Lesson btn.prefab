@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 4625313149941284783}
   - component: {fileID: 3196745503326549758}
   - component: {fileID: 6928310087692618493}
-  - component: {fileID: 5528199179364701924}
   m_Layer: 0
   m_Name: Lesson btn
   m_TagString: QDSUISecondaryButton
@@ -136,20 +135,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &5528199179364701924
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6730442997530410461}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39e27cf2618a4ce4092ef244c4a61334, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lessonIndex: 0
-  button: {fileID: 6928310087692618493}
 --- !u!1 &7083595856248281751
 GameObject:
   m_ObjectHideFlags: 0

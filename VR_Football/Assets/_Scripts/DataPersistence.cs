@@ -4,6 +4,23 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
+// 1. New Wrapper for the entire save file
+[Serializable]
+public class GameData
+{
+    public List<PlayerProfile> profiles = new List<PlayerProfile>();
+}
+
+// 2. Renamed PlayerRecord to PlayerProfile for clarity
+[Serializable]
+public class PlayerProfile
+{
+    public string id;
+    public string playerName; // Human readable name
+    public int totalScore;
+    public List<AttemptRecord> attempts = new List<AttemptRecord>();
+}
+
 [Serializable]
 public class AttemptRecord
 {
@@ -17,19 +34,15 @@ public class AttemptRecord
     public string timestamp;
 }
 
-[Serializable]
-public class PlayerRecord
-{
-    public string id;
-    public int totalScore;
-    public List<AttemptRecord> attempts;
-}
-
 public class DataPersistence : MonoBehaviour
 {
     public static DataPersistence Instance { get; private set; }
+
     private string filePath;
-    private PlayerRecord record;
+    private GameData gameData; // Holds ALL players
+
+    // The currently logged-in student
+    public PlayerProfile ActivePlayer { get; private set; }
 
     void Awake()
     {
@@ -37,39 +50,78 @@ public class DataPersistence : MonoBehaviour
         else Destroy(gameObject);
 
         DontDestroyOnLoad(gameObject);
-        filePath = Path.Combine(Application.persistentDataPath, "playerdata.json");
+        filePath = Path.Combine(Application.persistentDataPath, "vr_training_data.json");
         Load();
     }
 
-    /// <summary>
-    /// The Core Logic: Saves score ONLY if it is higher than previous best.
-    /// </summary>
+    // --- PLAYER MANAGEMENT ---
+
+    public void CreatePlayer(string name)
+    {
+        // Check for duplicates (optional)
+        if (gameData.profiles.Any(p => p.playerName == name))
+        {
+            Debug.LogWarning($"Player {name} already exists.");
+            return;
+        }
+
+        PlayerProfile newProfile = new PlayerProfile
+        {
+            id = Guid.NewGuid().ToString(),
+            playerName = name,
+            totalScore = 0,
+            attempts = new List<AttemptRecord>()
+        };
+
+        gameData.profiles.Add(newProfile);
+        Save();
+
+        // Auto-select the new player?
+        ActivePlayer = newProfile;
+    }
+
+    public void SelectPlayer(string playerId)
+    {
+        ActivePlayer = gameData.profiles.Find(p => p.id == playerId);
+        if (ActivePlayer != null)
+        {
+            Debug.Log($"Selected Player: {ActivePlayer.playerName}");
+        }
+    }
+
+    public List<PlayerProfile> GetAllProfiles()
+    {
+        return gameData.profiles;
+    }
+
+    // --- SCORING LOGIC ---
+
     public void RecordAttempt(string runId, string lessonName, string chapterId, string exerciseId, bool correct, int points, float timeRemaining)
     {
-        if (record == null) InitializeRecord();
+        if (ActivePlayer == null)
+        {
+            Debug.LogError("[DataPersistence] No Active Player selected! Cannot save score.");
+            return;
+        }
 
-        // 1. Find if we already played this exercise
-        AttemptRecord existingAttempt = record.attempts.Find(a =>
+        // 1. Find if active player already played this
+        AttemptRecord existingAttempt = ActivePlayer.attempts.Find(a =>
             a.lessonName == lessonName &&
             a.exerciseId == exerciseId
         );
 
         if (existingAttempt != null)
         {
-            // 2. If new score is worse or equal, DO NOT SAVE.
+            // 2. High Score Logic: Only update if better
             if (existingAttempt.points >= points)
             {
-                Debug.Log($"[DataPersistence] New score ({points}) <= Best ({existingAttempt.points}). Ignoring.");
+                Debug.Log($"[DataPersistence] {ActivePlayer.playerName}: New score ({points}) <= Best ({existingAttempt.points}).");
                 return;
             }
 
-            // 3. If new score is BETTER, update the record.
-            Debug.Log($"[DataPersistence] New High Score for {exerciseId}! Updating from {existingAttempt.points} to {points}.");
+            // 3. Update existing
+            ActivePlayer.totalScore = ActivePlayer.totalScore - existingAttempt.points + points;
 
-            // Adjust global total
-            record.totalScore = record.totalScore - existingAttempt.points + points;
-
-            // Update the existing entry
             existingAttempt.points = points;
             existingAttempt.correct = correct;
             existingAttempt.timeRemaining = timeRemaining;
@@ -78,9 +130,8 @@ public class DataPersistence : MonoBehaviour
         }
         else
         {
-            // 4. First time playing this exercise
-            Debug.Log($"[DataPersistence] First time saving {exerciseId}. Score: {points}");
-            record.totalScore += points;
+            // 4. First time attempt
+            ActivePlayer.totalScore += points;
 
             var newAttempt = new AttemptRecord
             {
@@ -93,36 +144,38 @@ public class DataPersistence : MonoBehaviour
                 timeRemaining = timeRemaining,
                 timestamp = DateTime.UtcNow.ToString("o")
             };
-            record.attempts.Add(newAttempt);
+            ActivePlayer.attempts.Add(newAttempt);
         }
 
         Save();
     }
+
+    // --- HELPERS ---
 
     public string StartLessonRun(string lessonName, string chapterId)
     {
         return Guid.NewGuid().ToString();
     }
 
-    // Helper for UI to get all records
-    public List<AttemptRecord> GetAllAttempts()
+    public List<AttemptRecord> GetActivePlayerAttempts()
     {
-        if (record == null || record.attempts == null) return new List<AttemptRecord>();
-        return record.attempts;
+        if (ActivePlayer == null) return new List<AttemptRecord>();
+        return ActivePlayer.attempts;
     }
 
-    // Helper to get total best score for a specific lesson
     public int GetLessonBestScore(string lessonName)
     {
-        if (record == null || record.attempts == null) return 0;
-        return record.attempts.Where(a => a.lessonName == lessonName).Sum(a => a.points);
+        if (ActivePlayer == null) return 0;
+        return ActivePlayer.attempts.Where(a => a.lessonName == lessonName).Sum(a => a.points);
     }
+
+    // --- FILE I/O ---
 
     public void Save()
     {
         try
         {
-            var json = JsonUtility.ToJson(record, true);
+            var json = JsonUtility.ToJson(gameData, true);
             File.WriteAllText(filePath, json);
         }
         catch (Exception e) { Debug.LogError("Save failed: " + e.Message); }
@@ -130,21 +183,19 @@ public class DataPersistence : MonoBehaviour
 
     public void Load()
     {
+        gameData = new GameData(); // Default empty
         if (File.Exists(filePath))
         {
             try
             {
                 var json = File.ReadAllText(filePath);
-                record = JsonUtility.FromJson<PlayerRecord>(json);
-                if (record.attempts == null) record.attempts = new List<AttemptRecord>();
+                gameData = JsonUtility.FromJson<GameData>(json);
+                if (gameData.profiles == null) gameData.profiles = new List<PlayerProfile>();
             }
-            catch { InitializeRecord(); }
+            catch
+            {
+                Debug.LogWarning("File corrupted, creating new.");
+            }
         }
-        else InitializeRecord();
-    }
-
-    private void InitializeRecord()
-    {
-        record = new PlayerRecord { id = Guid.NewGuid().ToString(), totalScore = 0, attempts = new List<AttemptRecord>() };
     }
 }
