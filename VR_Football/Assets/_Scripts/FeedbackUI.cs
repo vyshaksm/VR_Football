@@ -7,7 +7,7 @@ public class FeedbackUI : MonoBehaviour
     public static FeedbackUI Instance { get; private set; }
 
     [Header("UI References")]
-    public TextMeshProUGUI messageText; // Drag a text object here
+    public TextMeshProUGUI messageText; // Assign a red text object here
     public float displayDuration = 2.0f;
 
     private Coroutine currentCoroutine;
@@ -23,10 +23,7 @@ public class FeedbackUI : MonoBehaviour
     public void ShowWarning(string message)
     {
         if (messageText == null) return;
-
-        // Stop existing timer if one is running
         if (currentCoroutine != null) StopCoroutine(currentCoroutine);
-
         currentCoroutine = StartCoroutine(ShowMessageRoutine(message));
     }
 
@@ -34,10 +31,7 @@ public class FeedbackUI : MonoBehaviour
     {
         messageText.text = message;
         messageText.gameObject.SetActive(true);
-
-        // Wait for X seconds
         yield return new WaitForSeconds(displayDuration);
-
         messageText.gameObject.SetActive(false);
         currentCoroutine = null;
     }

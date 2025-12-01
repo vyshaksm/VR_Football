@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
-using System.Linq; // Needed for 'Any' (Check for duplicates)
+using System.Linq;
 
 public class LoginManager : MonoBehaviour
 {
@@ -10,7 +10,7 @@ public class LoginManager : MonoBehaviour
     public TMP_InputField nameInputField;
     public Button createButton;
     public Transform playerListContent;
-    public GameObject playerButtonPrefab;
+    public GameObject playerButtonPrefab; // Must contain a child button named "DeleteButton"
 
     [Header("Panel Navigation")]
     public GameObject loginPanel;
@@ -33,26 +33,22 @@ public class LoginManager : MonoBehaviour
 
     void OnCreateClicked()
     {
-        // Get raw input to check for spaces specifically
         string rawName = nameInputField.text;
         string cleanName = rawName.Trim();
 
-        // 1. CHECK: Empty Input
+        // VALIDATION CHECKS
         if (string.IsNullOrEmpty(cleanName))
         {
             ShowWarning("Type a name to add!");
             return;
         }
 
-        // 2. CHECK: Trailing Spaces (User Requirement)
-        // If the raw text length is different from trimmed, they added spaces.
         if (rawName.EndsWith(" "))
         {
             ShowWarning("Remove space after the name!");
             return;
         }
 
-        // 3. CHECK: Duplicate Name
         List<PlayerProfile> existingProfiles = DataPersistence.Instance.GetAllProfiles();
         if (existingProfiles.Any(p => p.playerName == cleanName))
         {
@@ -60,20 +56,22 @@ public class LoginManager : MonoBehaviour
             return;
         }
 
-        // --- IF ALL CHECKS PASS ---
-
-        // 4. Create Player
+        // CREATE
         DataPersistence.Instance.CreatePlayer(cleanName);
 
-        // 5. Refresh List (to set colors internally)
+        // REFRESH & NAVIGATE
         RefreshPlayerList();
-
-        // 6. Clear Input
         nameInputField.text = "";
 
-        // 7. Show Success & Move to Main Panel immediately
-        ShowWarning("Player Added!"); // Optional, might flash briefly before panel closes
+        ShowWarning("Player Added!");
         ProceedToMainMenu();
+    }
+
+    void OnDeleteClicked(string playerId)
+    {
+        DataPersistence.Instance.DeletePlayer(playerId);
+        RefreshPlayerList();
+        ShowWarning("Player Deleted.");
     }
 
     void OnPlayerSelected(string playerId)
@@ -91,6 +89,7 @@ public class LoginManager : MonoBehaviour
 
     public void RefreshPlayerList()
     {
+        // Clear old list
         foreach (Transform child in playerListContent) Destroy(child.gameObject);
 
         List<PlayerProfile> profiles = DataPersistence.Instance.GetAllProfiles();
@@ -100,31 +99,39 @@ public class LoginManager : MonoBehaviour
         {
             GameObject btnObj = Instantiate(playerButtonPrefab, playerListContent);
 
+            // 1. Set Name Text
             TextMeshProUGUI label = btnObj.GetComponentInChildren<TextMeshProUGUI>();
-            if (label != null) label.text = $"{profile.playerName}";
+            if (label != null) label.text = $"{profile.playerName} (Score: {profile.totalScore})";
 
-            // Color Logic
+            // 2. Set Green/White Color
             Image btnImage = btnObj.GetComponent<Image>();
             if (btnImage != null)
             {
-                if (!string.IsNullOrEmpty(activeId) && profile.id == activeId)
-                    btnImage.color = selectedColor;
-                else
-                    btnImage.color = defaultColor;
+                btnImage.color = (activeId == profile.id) ? selectedColor : defaultColor;
             }
 
-            Button btn = btnObj.GetComponent<Button>();
+            // 3. Main Click (Login)
+            Button mainBtn = btnObj.GetComponent<Button>();
             string capturedId = profile.id;
-            btn.onClick.AddListener(() => OnPlayerSelected(capturedId));
+            mainBtn.onClick.AddListener(() => OnPlayerSelected(capturedId));
+
+            // 4. Delete Button Logic
+            Transform deleteTransform = btnObj.transform.Find("DeleteButton");
+            if (deleteTransform != null)
+            {
+                Button deleteBtn = deleteTransform.GetComponent<Button>();
+                if (deleteBtn != null)
+                {
+                    deleteBtn.onClick.RemoveAllListeners();
+                    deleteBtn.onClick.AddListener(() => OnDeleteClicked(capturedId));
+                }
+            }
         }
     }
 
-    // Helper to safely call FeedbackUI
     void ShowWarning(string msg)
     {
-        if (FeedbackUI.Instance != null)
-            FeedbackUI.Instance.ShowWarning(msg);
-        else
-            Debug.LogWarning($"[LoginManager Warning]: {msg}");
+        if (FeedbackUI.Instance != null) FeedbackUI.Instance.ShowWarning(msg);
+        else Debug.LogWarning($"[LoginManager]: {msg}");
     }
 }

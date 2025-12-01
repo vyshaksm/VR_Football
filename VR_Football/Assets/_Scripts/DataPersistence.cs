@@ -198,4 +198,26 @@ public class DataPersistence : MonoBehaviour
             }
         }
     }
+
+    public void DeletePlayer(string playerId)
+    {
+        // 1. Find the profile
+        PlayerProfile profileToRemove = gameData.profiles.Find(p => p.id == playerId);
+
+        if (profileToRemove != null)
+        {
+            // 2. Remove from list
+            gameData.profiles.Remove(profileToRemove);
+
+            // 3. Safety: If we deleted the active player, clear the selection
+            if (ActivePlayer != null && ActivePlayer.id == playerId)
+            {
+                ActivePlayer = null;
+            }
+
+            // 4. Save changes to disk
+            Save();
+            Debug.Log($"Deleted player: {profileToRemove.playerName}");
+        }
+    }
 }
