@@ -1,9 +1,9 @@
 using UnityEngine;
 using System.Collections;
 
-public class GameManager : MonoBehaviour
+public class keyBorardManager : MonoBehaviour
 {
-    public static GameManager Instance { get; private set; }
+    public static keyBorardManager Instance { get; private set; }
     public LessonData[] lessons;
     public int currentLessonIndex;
     public int currentExerciseIndex;

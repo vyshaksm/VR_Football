@@ -47,7 +47,7 @@ public class ResultsManager : MonoBehaviour
 
         int total = ScoreManager.Instance != null ? ScoreManager.Instance.totalScore : 0;
         if (lessonTitleText != null)
-            lessonTitleText.text = GameManager.Instance.lessons[GameManager.Instance.currentLessonIndex].lessonName;
+            lessonTitleText.text = keyBorardManager.Instance.lessons[keyBorardManager.Instance.currentLessonIndex].lessonName;
 
         if (totalScoreText != null)
             totalScoreText.text = "Total Score: " + total;
@@ -83,11 +83,11 @@ public class ResultsManager : MonoBehaviour
 
     private void OnNextLesson()
     {
-        int next = GameManager.Instance.currentLessonIndex + 1;
-        if (next < GameManager.Instance.lessons.Length)
+        int next = keyBorardManager.Instance.currentLessonIndex + 1;
+        if (next < keyBorardManager.Instance.lessons.Length)
         {
             if (resultsPanel != null) resultsPanel.alpha = 0f;
-            GameManager.Instance.StartLesson(next);
+            keyBorardManager.Instance.StartLesson(next);
         }
         else
         {
@@ -99,8 +99,8 @@ public class ResultsManager : MonoBehaviour
     private void OnRetryLesson()
     {
         if (resultsPanel != null) resultsPanel.alpha = 0f;
-        int current = GameManager.Instance.currentLessonIndex;
-        GameManager.Instance.StartLesson(current);
+        int current = keyBorardManager.Instance.currentLessonIndex;
+        keyBorardManager.Instance.StartLesson(current);
     }
 
     private void OnMainMenu()

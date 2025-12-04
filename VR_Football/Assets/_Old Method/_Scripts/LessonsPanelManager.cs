@@ -29,7 +29,7 @@ public class LessonsPanelManager : MonoBehaviour
             return;
         }
 
-        if (GameManager.Instance == null || GameManager.Instance.lessons == null)
+        if (keyBorardManager.Instance == null || keyBorardManager.Instance.lessons == null)
         {
             Debug.LogError("[LessonsPanelManager] GameManager has no lessons!");
             return;
@@ -42,7 +42,7 @@ public class LessonsPanelManager : MonoBehaviour
                 Destroy(buttonsParent.GetChild(i).gameObject);
         }
 
-        var lessons = GameManager.Instance.lessons;
+        var lessons = keyBorardManager.Instance.lessons;
 
         for (int i = 0; i < lessons.Length; i++)
         {
@@ -77,6 +77,6 @@ public class LessonsPanelManager : MonoBehaviour
     private void OnLessonClicked(int lessonIndex)
     {
         // Start the lesson via the GameManager
-        GameManager.Instance.StartLesson(lessonIndex);
+        keyBorardManager.Instance.StartLesson(lessonIndex);
     }
 }

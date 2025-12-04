@@ -37,7 +37,7 @@ public class LessonManager : MonoBehaviour
         if (lesson == null) return;
 
         currentLessonName = lesson.lessonName;
-        int lessonIndex = GameManager.Instance != null ? GameManager.Instance.currentLessonIndex : 0;
+        int lessonIndex = keyBorardManager.Instance != null ? keyBorardManager.Instance.currentLessonIndex : 0;
         currentChapterId = $"L{lessonIndex + 1}";
         currentRunScore = 0;
 
@@ -46,7 +46,7 @@ public class LessonManager : MonoBehaviour
             DataPersistence.Instance.StartLessonRun(currentLessonName, currentChapterId) :
             Guid.NewGuid().ToString();
 
-        if (GameManager.Instance != null) GameManager.Instance.currentExerciseIndex = 0;
+        if (keyBorardManager.Instance != null) keyBorardManager.Instance.currentExerciseIndex = 0;
 
         if (lesson.exercises != null && lesson.exercises.Length > 0)
             LoadExercise(lesson.exercises[0]);
@@ -135,8 +135,8 @@ public class LessonManager : MonoBehaviour
             DataPersistence.Instance.GetLessonBestScore(currentLessonName) : currentRunScore;
 
         // 4. Prepare Transition
-        var lesson = GameManager.Instance.lessons[GameManager.Instance.currentLessonIndex];
-        bool isLastExercise = GameManager.Instance.currentExerciseIndex >= lesson.exercises.Length - 1;
+        var lesson = keyBorardManager.Instance.lessons[keyBorardManager.Instance.currentLessonIndex];
+        bool isLastExercise = keyBorardManager.Instance.currentExerciseIndex >= lesson.exercises.Length - 1;
 
         Action onPlayAnim = () =>
         {
@@ -158,7 +158,7 @@ public class LessonManager : MonoBehaviour
             }
             else
             {
-                GameManager.Instance.NextExercise();
+                keyBorardManager.Instance.NextExercise();
             }
         };
 
@@ -191,7 +191,7 @@ public class LessonManager : MonoBehaviour
         }
         else
         {
-            GameManager.Instance.NextExercise();
+            keyBorardManager.Instance.NextExercise();
         }
     }
 

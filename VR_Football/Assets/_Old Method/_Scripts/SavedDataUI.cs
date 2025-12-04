@@ -37,9 +37,9 @@ public class SavedDataUI : MonoBehaviour
             currentPlayerNameText.text = $"Player: {DataPersistence.Instance.ActivePlayer.playerName}";
 
         var allAttempts = DataPersistence.Instance.GetActivePlayerAttempts();
-        if (GameManager.Instance == null || GameManager.Instance.lessons == null) return;
+        if (keyBorardManager.Instance == null || keyBorardManager.Instance.lessons == null) return;
 
-        foreach (var lessonData in GameManager.Instance.lessons)
+        foreach (var lessonData in keyBorardManager.Instance.lessons)
         {
             string lessonName = lessonData.lessonName;
             int displayTotalScore = 0;
