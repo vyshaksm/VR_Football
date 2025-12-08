@@ -1,4 +1,5 @@
 // VRGameManager.cs
+using Oculus.Interaction.Samples;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
@@ -24,6 +25,8 @@ public class VRGameManager : MonoBehaviour
     public GameObject chapterContentParent;
 
     public TMP_Text playerNameText;
+
+    public ISDKSceneMenuManager iSDKSceneMenuManager;
 
     // VRUIPositioner references have been removed.
 
@@ -65,6 +68,11 @@ public class VRGameManager : MonoBehaviour
         StartPanel.SetActive(false);
         ChapterPanel.SetActive(false);
         ScorePanel.SetActive(false);
+
+        if(iSDKSceneMenuManager != null)
+        {
+            iSDKSceneMenuManager.ToggleMenu(); // Hide menu on panel transition
+        }
 
         // 2. Activate the target panel
         if (targetPanel != null)

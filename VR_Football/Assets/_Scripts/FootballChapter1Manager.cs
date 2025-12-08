@@ -395,6 +395,8 @@ public class FootballChapter1Manager : MonoBehaviour
         decisionUI2.SetActive(false);
         resultsUI.SetActive(false);
 
+        VRGameManager.Instance.iSDKSceneMenuManager.ToggleMenu();
+
         if (activeUI != null)
         {
             activeUI.SetActive(true);
@@ -411,5 +413,6 @@ public class FootballChapter1Manager : MonoBehaviour
     public void OnGoToChapterPanelClicked()
     {
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+        resultsUI.SetActive(false);
     }
 }
