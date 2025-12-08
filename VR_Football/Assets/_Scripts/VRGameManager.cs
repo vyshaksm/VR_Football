@@ -18,6 +18,10 @@ public class VRGameManager : MonoBehaviour
     public GameObject ChapterPanel;
     public GameObject ScorePanel;
 
+    [Header("Chapter Content Management")]
+    [Tooltip("Parent GameObject holding ALL individual chapter content managers.")]
+    public GameObject chapterContentParent;
+
     // VRUIPositioner references have been removed.
 
     private string _saveFilePath;
@@ -147,11 +151,82 @@ public class VRGameManager : MonoBehaviour
         }
     }
 
-    public void RecordChapterScore(string chapterName, int score)
-    {
-        if (CurrentPlayer == null) return;
+    // VRGameManager.cs (Add this method)
 
-        CurrentPlayer.SetScore(chapterName, score);
-        SavePlayers();
+    public void RecordChapterScore(string chapterName, int newSessionScore)
+    {
+        if (CurrentPlayer == null)
+        {
+            Debug.LogError("Cannot record score: No current player selected.");
+            return;
+        }
+
+        // 1. Get the current best score for this chapter.
+        int existingBestScore = CurrentPlayer.GetScore(chapterName);
+
+        // 2. Compare and update only if the new score is strictly higher.
+        if (newSessionScore > existingBestScore)
+        {
+            CurrentPlayer.SetScore(chapterName, newSessionScore);
+            SavePlayers();
+            Debug.Log($"NEW HIGH SCORE recorded for {CurrentPlayer.Name} in {chapterName}: {newSessionScore}");
+        }
+        else
+        {
+            Debug.Log($"Score {newSessionScore} is not a new record (Best: {existingBestScore}). Data unchanged.");
+        }
+    }
+
+    public void LaunchChapterContent(GameObject chapterManagerObject)
+    {
+        // 1. Hide all main UI panels (ChapterPanel, StartPanel, etc.)
+        TransitionToPanel(null); // Passing null hides all panels
+
+        // 2. Deactivate all potential chapter content managers first
+        DeactivateAllChapterContent();
+
+        // 3. Activate the specific chapter's content
+        if (chapterManagerObject != null)
+        {
+            chapterManagerObject.SetActive(true);
+
+            // 4. Initialize the chapter flow by finding the MonoBehaviour that has a Reset/Start method.
+            InitializeChapterScript(chapterManagerObject);
+        }
+    }
+
+    /// <summary>
+    /// Helper function to deactivate all chapter content siblings.
+    /// </summary>
+    private void DeactivateAllChapterContent()
+    {
+        if (chapterContentParent != null)
+        {
+            foreach (Transform child in chapterContentParent.transform)
+            {
+                child.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void InitializeChapterScript(GameObject contentObject)
+    {
+
+        if (contentObject.GetComponent<FootballChapter1Manager>() is FootballChapter1Manager chap1)
+        {
+            chap1.ResetChapter();
+            chap1.StartChapter();
+        }
+        // else if (contentObject.GetComponent<DribblingChapter2Manager>() is DribblingChapter2Manager chap2)
+        // {
+        //     chap2.ResetChapter();
+        //     chap2.StartChapter();
+        // }
+        // Add checks for all other unique Chapter Manager scripts here.
+
+        else
+        {
+            Debug.LogError($"Could not find a recognized Chapter Manager script on {contentObject.name}.");
+        }
     }
 }

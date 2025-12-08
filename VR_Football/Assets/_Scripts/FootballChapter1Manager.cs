@@ -1,9 +1,10 @@
-// FootballChapter1Manager.cs
-using UnityEngine;
-using System.Collections;
-using TMPro;
-using UnityEngine.UI;
+﻿// FootballChapter1Manager.cs
 using System;
+using System.Collections;
+using System.ComponentModel;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class FootballChapter1Manager : MonoBehaviour
 {
@@ -66,6 +67,8 @@ public class FootballChapter1Manager : MonoBehaviour
 
     public void ResetChapter()
     {
+        StopAllCoroutines();
+
         currentState = ChapterState.WaitingToStart;
 
         // ? Ensure the opponent animator is reset to its default state on chapter reset
@@ -141,12 +144,13 @@ public class FootballChapter1Manager : MonoBehaviour
     }
 
     // ? UNIFIED APPROACH ROUTINE ?
+    // FootballChapter1Manager.cs (Modified ApproachRoutine)
+
     IEnumerator ApproachRoutine(float stoppingDistance, Action onCompletionAction, bool isInitialApproach)
     {
         currentState = ChapterState.Approaching;
 
-        // 1. Start Moving Animation: Trigger the run animation
-        if (opponentAnimator != null)
+        if (isInitialApproach && opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", true);
         }
@@ -154,12 +158,20 @@ public class FootballChapter1Manager : MonoBehaviour
         // Loop runs until the player closes the distance
         while (Vector3.Distance(currentOpponent.transform.position, playerRig.position) > stoppingDistance)
         {
+            // ⭐ CRITICAL FIX: Check if the opponent has been destroyed
+            if (currentOpponent == null)
+            {
+                yield break; // Exit the coroutine immediately if the object is gone
+            }
+
+            // Opponent moves towards the player
             currentOpponent.transform.position = Vector3.MoveTowards(
                 currentOpponent.transform.position, playerRig.position, approachSpeed * Time.deltaTime);
+
             yield return null;
         }
 
-        // 2. Stop Moving Animation: Transition back to the default/idle animation
+        // Stop opponent movement animation only if it was started
         if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", false);
@@ -310,7 +322,7 @@ public class FootballChapter1Manager : MonoBehaviour
         }
 
         scoreManager.RecordFinalScore();
-        ShowResults(true, $"Chapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
+        ShowResults(true, $"Chapter Complete!\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
 
@@ -349,7 +361,8 @@ public class FootballChapter1Manager : MonoBehaviour
 
         yield return new WaitForSeconds(2.0f);
 
-        ShowResults(false, "Time Out! Try Again.");
+        scoreManager.RecordFinalScore();
+        ShowResults(false, $"Time Out! Try Agrain\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
     IEnumerator WrongAnswerFeedbackRoutine()
@@ -361,7 +374,8 @@ public class FootballChapter1Manager : MonoBehaviour
 
         yield return new WaitForSeconds(2.0f);
 
-        ShowResults(false, "Wrong Answer! Try Again.");
+        scoreManager.RecordFinalScore();
+        ShowResults(false, $"Wrong Answer! Try Agrain\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
     IEnumerator ButtonBlinkRoutine(Image buttonImage, Color blinkColor, Action onComplete)
@@ -425,5 +439,6 @@ public class FootballChapter1Manager : MonoBehaviour
     public void OnGoToChapterPanelClicked()
     {
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+        resultsUI.SetActive(false);
     }
 }
