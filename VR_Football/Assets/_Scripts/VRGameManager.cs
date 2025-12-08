@@ -1,7 +1,8 @@
 // VRGameManager.cs
-using UnityEngine;
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
+using UnityEngine;
 
 public class VRGameManager : MonoBehaviour
 {
@@ -22,6 +23,8 @@ public class VRGameManager : MonoBehaviour
     [Tooltip("Parent GameObject holding ALL individual chapter content managers.")]
     public GameObject chapterContentParent;
 
+    public TMP_Text playerNameText;
+
     // VRUIPositioner references have been removed.
 
     private string _saveFilePath;
@@ -41,6 +44,14 @@ public class VRGameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+        }
+    }
+
+    public void UpdatePlayerName(string playerName)
+    {
+        if (playerNameText != null)
+        {
+            playerNameText.text = $"Welcome, {playerName}!";
         }
     }
 
@@ -71,7 +82,7 @@ public class VRGameManager : MonoBehaviour
         {
             if (CurrentPlayer != null)
             {
-                StartPanel.GetComponent<StartPanelManager>()?.UpdatePlayerName(CurrentPlayer.Name);
+               UpdatePlayerName(CurrentPlayer.Name);
             }
         }
         else if (targetPanel == ScorePanel)

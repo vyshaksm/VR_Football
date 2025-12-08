@@ -10,7 +10,9 @@ public class FootballChapter1Manager : MonoBehaviour
 {
     [Header("Component Dependencies")]
     public ChapterScoringManager scoreManager;
-    public Transform playerRig;
+    public Transform playerRig; // Used only for distance checking
+
+    // [Header("UI ALIGNMENT REFERENCES")] removed
 
     [Header("3D Opponent Setup")]
     public GameObject opponentPrefab;
@@ -71,10 +73,9 @@ public class FootballChapter1Manager : MonoBehaviour
 
         currentState = ChapterState.WaitingToStart;
 
-        // ? Ensure the opponent animator is reset to its default state on chapter reset
         if (opponentAnimator != null)
         {
-            opponentAnimator.SetBool("Move", false); // Default/Idle state
+            opponentAnimator.SetBool("Move", false);
         }
         if (currentOpponent != null) Destroy(currentOpponent);
 
@@ -92,28 +93,19 @@ public class FootballChapter1Manager : MonoBehaviour
         SetUIVisibility(null);
         SpawnOpponent();
 
-        // Start Stage 1 Approach: Opponent starts from default and transitions to run
         StartCoroutine(ApproachRoutine(stage1StopDistance, StartDecision1, true));
     }
 
-    // FootballChapter1Manager.cs (Modified SpawnOpponent method)
-
     private void SpawnOpponent()
     {
-        // 1. Instantiate the opponent at the fixed spawn position
         currentOpponent = Instantiate(opponentPrefab, spawnPosition, Quaternion.identity);
         opponentAnimator = currentOpponent.GetComponent<Animator>();
 
-        // ? Rotation Fix: Make the opponent face the player's position (playerRig)
+        // Rotation Fix: Make the opponent face the player's position (playerRig)
         if (playerRig != null)
         {
-            // LookAt makes the opponent's Z-axis face the player
             currentOpponent.transform.LookAt(playerRig.position);
 
-            // Apply a 180-degree correction on the Y-axis to turn the model's visual front toward the player
-            //currentOpponent.transform.rotation *= Quaternion.Euler(0, 180f, 0);
-
-            // Ensure the opponent's rotation doesn't tilt on the X axis (pitch/roll)
             currentOpponent.transform.localEulerAngles = new Vector3(
                 0,
                 currentOpponent.transform.localEulerAngles.y,
@@ -121,57 +113,48 @@ public class FootballChapter1Manager : MonoBehaviour
             );
         }
 
-        // Ensure the opponent is in the default idle state
         if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", false);
         }
 
-        // 2. Instantiate and parent the circle prefabs to the opponent
         if (circlePrefab1 != null)
         {
             currentCircle1 = Instantiate(circlePrefab1, currentOpponent.transform);
-            // Set local position to origin of opponent (0, 0, 0)
             currentCircle1.transform.localPosition = Vector3.zero;
-            currentCircle1.SetActive(false); // Keep hidden until Hold Stage
+            currentCircle1.SetActive(false);
         }
         if (circlePrefab2 != null)
         {
             currentCircle2 = Instantiate(circlePrefab2, currentOpponent.transform);
             currentCircle2.transform.localPosition = Vector3.zero;
-            currentCircle2.SetActive(false); // Keep hidden until Hold Stage
+            currentCircle2.SetActive(false);
         }
     }
 
-    // ? UNIFIED APPROACH ROUTINE ?
-    // FootballChapter1Manager.cs (Modified ApproachRoutine)
-
+    // UNIFIED APPROACH ROUTINE 
     IEnumerator ApproachRoutine(float stoppingDistance, Action onCompletionAction, bool isInitialApproach)
     {
         currentState = ChapterState.Approaching;
 
-        if (isInitialApproach && opponentAnimator != null)
+        if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", true);
         }
 
-        // Loop runs until the player closes the distance
-        while (Vector3.Distance(currentOpponent.transform.position, playerRig.position) > stoppingDistance)
+        while (currentOpponent != null && Vector3.Distance(currentOpponent.transform.position, playerRig.position) > stoppingDistance)
         {
-            // ⭐ CRITICAL FIX: Check if the opponent has been destroyed
             if (currentOpponent == null)
             {
-                yield break; // Exit the coroutine immediately if the object is gone
+                yield break;
             }
 
-            // Opponent moves towards the player
             currentOpponent.transform.position = Vector3.MoveTowards(
                 currentOpponent.transform.position, playerRig.position, approachSpeed * Time.deltaTime);
 
             yield return null;
         }
 
-        // Stop opponent movement animation only if it was started
         if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", false);
@@ -196,9 +179,6 @@ public class FootballChapter1Manager : MonoBehaviour
         StartCoroutine(MonitorTimerTimeoutRoutine(scoreManager.maxTimeAllowed, isLastExercise: false));
     }
 
-    /// <summary>
-    /// Handles the selection from the first set of 3 options.
-    /// </summary>
     public void HandleDecision1(bool isCorrect, Image clickedImage, string animationTrigger)
     {
         scoreManager.SubmitAnswer(isCorrect, isLastExercise: false);
@@ -212,17 +192,14 @@ public class FootballChapter1Manager : MonoBehaviour
 
             if (isCorrect)
             {
-                // Correct: Play success animation, then start Stage 2 approach
                 if (opponentAnimator != null && !string.IsNullOrEmpty(animationTrigger))
                 {
-                    opponentAnimator.SetTrigger(animationTrigger); // Using the success animation trigger passed
+                    opponentAnimator.SetTrigger(animationTrigger);
                 }
-                // Stage 2 approach loop waits for player movement and ends in idle
                 StartCoroutine(ApproachRoutine(stage2StopDistance, StartDecision2, false));
             }
             else
             {
-                // Wrong: Play specific failure animation and show restart screen
                 StartCoroutine(WrongAnswerFeedbackRoutine());
             }
         }));
@@ -242,9 +219,6 @@ public class FootballChapter1Manager : MonoBehaviour
         StartCoroutine(MonitorTimerTimeoutRoutine(scoreManager.maxTimeAllowed, isLastExercise: true));
     }
 
-    /// <summary>
-    /// Handles the selection from the second set of 2 options.
-    /// </summary>
     public void HandleDecision2(bool isCorrect, Image clickedImage, string animationTrigger)
     {
         scoreManager.SubmitAnswer(isCorrect, isLastExercise: true);
@@ -258,7 +232,6 @@ public class FootballChapter1Manager : MonoBehaviour
 
             if (isCorrect)
             {
-                // Correct: Play success animation, then move to Hold Stage
                 if (opponentAnimator != null && !string.IsNullOrEmpty(animationTrigger))
                 {
                     opponentAnimator.SetTrigger(animationTrigger);
@@ -267,7 +240,6 @@ public class FootballChapter1Manager : MonoBehaviour
             }
             else
             {
-                // Wrong: Play specific failure animation and show restart screen
                 StartCoroutine(WrongAnswerFeedbackRoutine());
             }
         }));
@@ -342,7 +314,6 @@ public class FootballChapter1Manager : MonoBehaviour
             }
         }
 
-        // Time ran out.
         scoreManager.SubmitAnswer(false, isLastExercise);
 
         lastWrongAnimationTrigger = "GenericFailure";
@@ -362,7 +333,7 @@ public class FootballChapter1Manager : MonoBehaviour
         yield return new WaitForSeconds(2.0f);
 
         scoreManager.RecordFinalScore();
-        ShowResults(false, $"Time Out! Try Agrain\n\nTotal Score: {scoreManager.GetTotalScore()}");
+        ShowResults(false, $"Time Out! Try Again\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
     IEnumerator WrongAnswerFeedbackRoutine()
@@ -375,7 +346,7 @@ public class FootballChapter1Manager : MonoBehaviour
         yield return new WaitForSeconds(2.0f);
 
         scoreManager.RecordFinalScore();
-        ShowResults(false, $"Wrong Answer! Try Agrain\n\nTotal Score: {scoreManager.GetTotalScore()}");
+        ShowResults(false, $"Wrong Answer! Try Again\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
     IEnumerator ButtonBlinkRoutine(Image buttonImage, Color blinkColor, Action onComplete)
@@ -416,6 +387,7 @@ public class FootballChapter1Manager : MonoBehaviour
         resultText.text = message;
     }
 
+    // SetUIVisibility reverted to basic functionality (no alignment)
     private void SetUIVisibility(GameObject activeUI)
     {
         chapterStartUI.SetActive(false);
@@ -439,6 +411,5 @@ public class FootballChapter1Manager : MonoBehaviour
     public void OnGoToChapterPanelClicked()
     {
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
-        resultsUI.SetActive(false);
     }
 }
