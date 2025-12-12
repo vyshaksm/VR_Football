@@ -454,7 +454,7 @@ public class FootballChapter1Manager : MonoBehaviour
         decisionUI2.SetActive(false);
         resultsUI.SetActive(false);
 
-        UIPositioner.Instance?.PlaceInFrontOfPlayer();
+        UIPositioner.Instance.PlaceBetweenPlayerAndOpponent(currentOpponent.transform);
 
         if (activeUI != null)
         {
