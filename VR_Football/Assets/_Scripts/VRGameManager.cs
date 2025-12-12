@@ -26,8 +26,6 @@ public class VRGameManager : MonoBehaviour
 
     public TMP_Text playerNameText;
 
-    public ISDKSceneMenuManager iSDKSceneMenuManager;
-
     // VRUIPositioner references have been removed.
 
     private string _saveFilePath;
@@ -64,15 +62,12 @@ public class VRGameManager : MonoBehaviour
     public void TransitionToPanel(GameObject targetPanel)
     {
         // 1. Deactivate all main panels
+        UIPositioner.Instance?.PlaceInFrontOfPlayer();
+
         LoginPanel.SetActive(false);
         StartPanel.SetActive(false);
         ChapterPanel.SetActive(false);
         ScorePanel.SetActive(false);
-
-        if(iSDKSceneMenuManager != null)
-        {
-            iSDKSceneMenuManager.ToggleMenu(); // Hide menu on panel transition
-        }
 
         // 2. Activate the target panel
         if (targetPanel != null)

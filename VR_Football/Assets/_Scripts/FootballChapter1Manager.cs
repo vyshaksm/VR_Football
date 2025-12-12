@@ -10,13 +10,12 @@ public class FootballChapter1Manager : MonoBehaviour
 {
     [Header("Component Dependencies")]
     public ChapterScoringManager scoreManager;
-    public Transform playerRig; // Used only for distance checking
-
-    // [Header("UI ALIGNMENT REFERENCES")] removed
+    public Transform playerRig; // Used for distance checking
 
     [Header("3D Opponent Setup")]
-    public GameObject opponentPrefab;
-    private GameObject currentOpponent;
+    [Tooltip("Assign the opponent GameObject already placed in the scene.")]
+    public GameObject currentOpponent;
+
     public Vector3 spawnPosition = new Vector3(0, 0, 5);
     public float approachSpeed = 1.0f;
 
@@ -49,10 +48,15 @@ public class FootballChapter1Manager : MonoBehaviour
     public float holdTimeRequired = 5.0f;
 
     [Header("Hold Position Check")]
-    public GameObject circlePrefab1;
-    public GameObject circlePrefab2;
-    private GameObject currentCircle1;
-    private GameObject currentCircle2;
+    // ⭐ MODIFIED: Static references to the circle GameObjects in the scene/hierarchy
+    [Tooltip("Assign the inner circle (min distance) GameObject.")]
+    public GameObject circle1;
+    [Tooltip("Assign the outer circle (max distance) GameObject.")]
+    public GameObject circle2;
+
+    // Removed: currentCircle1 and currentCircle2 private fields
+    // Removed: circlePrefab1 and circlePrefab2 fields
+
     public float holdCheckInterval = 0.1f;
 
     private Animator opponentAnimator;
@@ -60,6 +64,17 @@ public class FootballChapter1Manager : MonoBehaviour
 
     public enum ChapterState { WaitingToStart, Approaching, Decision1, Decision2, Holding, Complete }
     private ChapterState currentState = ChapterState.WaitingToStart;
+
+    void Awake()
+    {
+        if (currentOpponent != null)
+        {
+            opponentAnimator = currentOpponent.GetComponent<Animator>();
+        }
+        // Ensure static circles start inactive
+        if (circle1 != null) circle1.SetActive(false);
+        if (circle2 != null) circle2.SetActive(false);
+    }
 
     void Start()
     {
@@ -77,10 +92,11 @@ public class FootballChapter1Manager : MonoBehaviour
         {
             opponentAnimator.SetBool("Move", false);
         }
-        if (currentOpponent != null) Destroy(currentOpponent);
 
-        if (currentCircle1 != null) Destroy(currentCircle1);
-        if (currentCircle2 != null) Destroy(currentCircle2);
+        // Deactivate opponent and circles
+        if (currentOpponent != null) currentOpponent.SetActive(false);
+        if (circle1 != null) circle1.SetActive(false);
+        if (circle2 != null) circle2.SetActive(false);
 
         SetUIVisibility(chapterStartUI);
 
@@ -91,17 +107,22 @@ public class FootballChapter1Manager : MonoBehaviour
     public void StartChapter()
     {
         SetUIVisibility(null);
-        SpawnOpponent();
+        SetupOpponent();
 
         StartCoroutine(ApproachRoutine(stage1StopDistance, StartDecision1, true));
     }
 
-    private void SpawnOpponent()
+    private void SetupOpponent()
     {
-        currentOpponent = Instantiate(opponentPrefab, spawnPosition, Quaternion.identity);
-        opponentAnimator = currentOpponent.GetComponent<Animator>();
+        if (currentOpponent == null)
+        {
+            Debug.LogError("Current Opponent GameObject is not assigned in the Inspector!");
+            return;
+        }
 
-        // Rotation Fix: Make the opponent face the player's position (playerRig)
+        currentOpponent.SetActive(true);
+        currentOpponent.transform.position = spawnPosition;
+
         if (playerRig != null)
         {
             currentOpponent.transform.LookAt(playerRig.position);
@@ -118,21 +139,22 @@ public class FootballChapter1Manager : MonoBehaviour
             opponentAnimator.SetBool("Move", false);
         }
 
-        if (circlePrefab1 != null)
-        {
-            currentCircle1 = Instantiate(circlePrefab1, currentOpponent.transform);
-            currentCircle1.transform.localPosition = Vector3.zero;
-            currentCircle1.SetActive(false);
-        }
-        if (circlePrefab2 != null)
-        {
-            currentCircle2 = Instantiate(circlePrefab2, currentOpponent.transform);
-            currentCircle2.transform.localPosition = Vector3.zero;
-            currentCircle2.SetActive(false);
-        }
+        // Ensure static circles start hidden
+        if (circle1 != null) circle1.SetActive(false);
+        if (circle2 != null) circle2.SetActive(false);
     }
 
     // UNIFIED APPROACH ROUTINE 
+    // FootballChapter1Manager.cs (Modified ApproachRoutine)
+
+    // FootballChapter1Manager.cs (Final ApproachRoutine with Position Snap)
+
+    // FootballChapter1Manager.cs (ApproachRoutine - INSTANT SNAP VERSION)
+
+    // FootballChapter1Manager.cs (Modified ApproachRoutine)
+
+    // FootballChapter1Manager.cs (Final ApproachRoutine with Corrected Snapping)
+
     IEnumerator ApproachRoutine(float stoppingDistance, Action onCompletionAction, bool isInitialApproach)
     {
         currentState = ChapterState.Approaching;
@@ -142,6 +164,7 @@ public class FootballChapter1Manager : MonoBehaviour
             opponentAnimator.SetBool("Move", true);
         }
 
+        // --- MOVEMENT LOOP ---
         while (currentOpponent != null && Vector3.Distance(currentOpponent.transform.position, playerRig.position) > stoppingDistance)
         {
             if (currentOpponent == null)
@@ -149,15 +172,45 @@ public class FootballChapter1Manager : MonoBehaviour
                 yield break;
             }
 
+            // Opponent moves toward the player smoothly
             currentOpponent.transform.position = Vector3.MoveTowards(
                 currentOpponent.transform.position, playerRig.position, approachSpeed * Time.deltaTime);
+
+            // Keep opponent facing the player during movement
+            currentOpponent.transform.LookAt(playerRig.position);
+            currentOpponent.transform.localEulerAngles = new Vector3(0, currentOpponent.transform.localEulerAngles.y, 0);
 
             yield return null;
         }
 
+        // --- CRITICAL SNAP EXECUTION (Guarantees exact stopping distance) ---
+
+        // 1. Stop movement animation
         if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", false);
+        }
+
+        if (currentOpponent != null && playerRig != null)
+        {
+            // a) Calculate Direction Vector: Player -> Opponent (This is the vector we use to back away)
+            // Vector pointing FROM the player TO the opponent's stop location.
+            Vector3 directionFromPlayer = currentOpponent.transform.position - playerRig.position;
+            directionFromPlayer.y = 0;
+            directionFromPlayer.Normalize(); // This is the unit vector pointing away from the player.
+
+            // b) Calculate the EXACT stopping position: Player pos PLUS the distance along the direction away from the player.
+            Vector3 targetPosition = playerRig.position + directionFromPlayer * stoppingDistance;
+
+            // c) Preserve the opponent's current Y height
+            targetPosition.y = currentOpponent.transform.position.y;
+
+            // d) SNAP: Force the opponent to this precise position
+            currentOpponent.transform.position = targetPosition;
+
+            // e) SNAP ROTATION: Ensure opponent faces the player after snapping
+            currentOpponent.transform.LookAt(playerRig.position);
+            currentOpponent.transform.localEulerAngles = new Vector3(0, currentOpponent.transform.localEulerAngles.y, 0);
         }
 
         yield return new WaitForSeconds(0.2f);
@@ -252,15 +305,17 @@ public class FootballChapter1Manager : MonoBehaviour
     {
         currentState = ChapterState.Holding;
 
-        if (currentCircle1 != null) currentCircle1.SetActive(true);
-        if (currentCircle2 != null) currentCircle2.SetActive(true);
+        // Activate the static circles
+        if (circle1 != null) circle1.SetActive(true);
+        if (circle2 != null) circle2.SetActive(true);
 
         StartCoroutine(HoldPositionRoutine());
     }
 
     IEnumerator HoldPositionRoutine()
     {
-        if (currentOpponent == null || currentCircle1 == null || currentCircle2 == null)
+        // ⭐ Use static circle references for null check
+        if (currentOpponent == null || circle1 == null || circle2 == null)
         {
             ShowResults(false, "System Error: Hold objects missing.");
             yield break;
@@ -268,25 +323,30 @@ public class FootballChapter1Manager : MonoBehaviour
 
         float holdTimer = 0f;
 
-        float innerRadius = currentCircle1.transform.lossyScale.x / 2f;
-        float outerRadius = currentCircle2.transform.lossyScale.x / 2f;
+        // ⭐ Calculate radii based on the static objects' world scale (lossyScale)
+        // Note: Assumes circles are children of the opponent or placed at the opponent's position
+        float innerRadius = circle1.transform.lossyScale.x / 2f;
+        float outerRadius = circle2.transform.lossyScale.x / 2f;
 
         float minRadius = Mathf.Min(innerRadius, outerRadius);
         float maxRadius = Mathf.Max(innerRadius, outerRadius);
 
+        // Get the center point (opponent's position)
         Vector3 centerPosition = currentOpponent.transform.position;
-        centerPosition.y = playerRig.position.y;
+        centerPosition.y = playerRig.position.y; // Only check horizontal distance
 
         while (holdTimer < holdTimeRequired)
         {
             float playerDistance = Vector3.Distance(playerRig.position, centerPosition);
 
+            // Check if the player is within the annulus (between min and max radius)
             if (playerDistance >= minRadius && playerDistance <= maxRadius)
             {
                 holdTimer += holdCheckInterval;
             }
             else
             {
+                // Penalize or reset timer if outside the zone
                 holdTimer = Mathf.Max(0, holdTimer - holdCheckInterval * 0.5f);
             }
 
@@ -298,7 +358,7 @@ public class FootballChapter1Manager : MonoBehaviour
     }
 
 
-    // --- MONITORING & FEEDBACK ROUTINES ---
+    // --- MONITORING & FEEDBACK ROUTINES (Unchanged) ---
 
     IEnumerator MonitorTimerTimeoutRoutine(float maxTime, bool isLastExercise)
     {
@@ -381,13 +441,12 @@ public class FootballChapter1Manager : MonoBehaviour
         currentState = ChapterState.Complete;
         SetUIVisibility(resultsUI);
 
-        if (currentCircle1 != null) currentCircle1.SetActive(false);
-        if (currentCircle2 != null) currentCircle2.SetActive(false);
+        if (circle1 != null) circle1.SetActive(false); // ⭐ Use static circle references
+        if (circle2 != null) circle2.SetActive(false); // ⭐ Use static circle references
 
         resultText.text = message;
     }
 
-    // SetUIVisibility reverted to basic functionality (no alignment)
     private void SetUIVisibility(GameObject activeUI)
     {
         chapterStartUI.SetActive(false);
@@ -395,7 +454,7 @@ public class FootballChapter1Manager : MonoBehaviour
         decisionUI2.SetActive(false);
         resultsUI.SetActive(false);
 
-        VRGameManager.Instance.iSDKSceneMenuManager.ToggleMenu();
+        UIPositioner.Instance?.PlaceInFrontOfPlayer();
 
         if (activeUI != null)
         {
