@@ -193,6 +193,7 @@ public class VRGameManager : MonoBehaviour
 
     public void LaunchChapterContent(GameObject chapterManagerObject)
     {
+        VRRecenter.Instance.Recenter();
         // 1. Hide all main UI panels (ChapterPanel, StartPanel, etc.)
         TransitionToPanel(null); // Passing null hides all panels
 

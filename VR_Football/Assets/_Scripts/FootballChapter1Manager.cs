@@ -94,9 +94,11 @@ public class FootballChapter1Manager : MonoBehaviour
         }
 
         // Deactivate opponent and circles
-        if (currentOpponent != null) currentOpponent.SetActive(false);
+        if (currentOpponent != null) currentOpponent.SetActive(true);
         if (circle1 != null) circle1.SetActive(false);
         if (circle2 != null) circle2.SetActive(false);
+
+        currentOpponent.transform.position = spawnPosition;
 
         SetUIVisibility(chapterStartUI);
 
