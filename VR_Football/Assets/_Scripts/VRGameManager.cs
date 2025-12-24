@@ -227,16 +227,21 @@ public class VRGameManager : MonoBehaviour
     private void InitializeChapterScript(GameObject contentObject)
     {
 
-        if (contentObject.GetComponent<FootballChapter1Manager>() is FootballChapter1Manager chap1)
+        if (contentObject.GetComponent<DefenceChapter1>() is DefenceChapter1 chap1)
         {
             chap1.ResetChapter();
             chap1.StartChapter();
         }
-        // else if (contentObject.GetComponent<DribblingChapter2Manager>() is DribblingChapter2Manager chap2)
-        // {
-        //     chap2.ResetChapter();
-        //     chap2.StartChapter();
-        // }
+        else if (contentObject.GetComponent<DefenceChapter2Left>() is DefenceChapter2Left chap2)
+        {
+            chap2.ResetChapter();
+            chap2.StartChapter();
+        }
+        else if (contentObject.GetComponent<DefenceChapter2Right>() is DefenceChapter2Right chap3)
+        {
+            chap3.ResetChapter();
+            chap3.StartChapter();
+        }
         // Add checks for all other unique Chapter Manager scripts here.
 
         else

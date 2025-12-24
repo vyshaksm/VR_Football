@@ -9,7 +9,7 @@ public class ChapterButtonData : MonoBehaviour
     public string chapterName = "Chapter N: New Drill";
 
     // ? ASSIGN THIS: The unique GameObject containing the chapter's specific manager script (e.g., FootballChapter1Manager)
-    public GameObject chapterContentManagerObject;
+    public GameObject[] chapterContentManagerObject;
 
     [Header("UI Display")]
     public TMP_Text chapterNameText; // Drag the Text component here
@@ -32,7 +32,7 @@ public class ChapterButtonData : MonoBehaviour
         if (VRGameManager.Instance != null && chapterContentManagerObject != null)
         {
             // Call the universal launch method
-            VRGameManager.Instance.LaunchChapterContent(chapterContentManagerObject);
+            VRGameManager.Instance.LaunchChapterContent(chapterContentManagerObject[Random.Range(0,chapterContentManagerObject.Length)]);
         }
         else
         {

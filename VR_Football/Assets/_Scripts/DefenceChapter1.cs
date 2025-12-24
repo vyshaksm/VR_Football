@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class FootballChapter1Manager : MonoBehaviour
+public class DefenceChapter1 : MonoBehaviour
 {
     [Header("Component Dependencies")]
     public ChapterScoringManager scoreManager;
@@ -96,6 +96,7 @@ public class FootballChapter1Manager : MonoBehaviour
         if (opponentAnimator != null)
         {
             opponentAnimator.SetBool("Move", false);
+            opponentAnimator.Play("Idle");
         }
 
         if (currentOpponent != null) currentOpponent.SetActive(true);
