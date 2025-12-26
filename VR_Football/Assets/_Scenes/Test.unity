@@ -6443,11 +6443,11 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.33
+  reducedSpeedMultiplier: 0.5
   currentOpponent: {fileID: 1736214315}
-  spawnPosition: {x: 0, y: 0, z: 6}
-  approachSpeed: 2.5
-  rightAngleOffset: -200
+  spawnPosition: {x: 0, y: 0, z: 5}
+  approachSpeed: 0.5
+  rightAngleOffset: -225
   lateralMoveDistance: 1
   reactionTimeLimit: 1
   chapterStartUI: {fileID: 1618606521}
@@ -6465,7 +6465,7 @@ MonoBehaviour:
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   blinkCount: 2
   chapterName: Defence Stage
-  stage1StopDistance: 4
+  stage1StopDistance: 3
   stage2StopDistance: 2
   holdTimeRequired: 5
   circle1: {fileID: 1099061335}
@@ -15083,10 +15083,10 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.33
+  reducedSpeedMultiplier: 0.5
   currentOpponent: {fileID: 2068949456}
-  spawnPosition: {x: 0, y: 0, z: 6}
-  approachSpeed: 1
+  spawnPosition: {x: 0, y: 0, z: 5}
+  approachSpeed: 0.5
   chapterStartUI: {fileID: 1769501113}
   decisionUI1: {fileID: 1349154408}
   decisionUI2: {fileID: 1352350629}
@@ -15102,7 +15102,7 @@ MonoBehaviour:
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   blinkCount: 2
   chapterName: Defence Stage
-  stage1StopDistance: 4
+  stage1StopDistance: 3
   stage2StopDistance: 2
   holdTimeRequired: 5
   circle1: {fileID: 622833233}
@@ -29717,11 +29717,11 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.33
+  reducedSpeedMultiplier: 0.5
   currentOpponent: {fileID: 821025470}
-  spawnPosition: {x: 0, y: 0, z: 6}
-  approachSpeed: 1
-  leftAngleOffset: 200
+  spawnPosition: {x: 0, y: 0, z: 5}
+  approachSpeed: 0.5
+  leftAngleOffset: 225
   lateralMoveDistance: 1
   reactionTimeLimit: 1
   chapterStartUI: {fileID: 1327342486}
@@ -29739,7 +29739,7 @@ MonoBehaviour:
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   blinkCount: 2
   chapterName: Defence Stage
-  stage1StopDistance: 4
+  stage1StopDistance: 3
   stage2StopDistance: 2
   holdTimeRequired: 5
   circle1: {fileID: 1943651946}
