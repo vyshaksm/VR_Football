@@ -22,11 +22,11 @@ public class VRRecenter : MonoBehaviour
         characterController = playerController.GetComponent<CharacterController>();
 
         // Save the VALUES, not the reference
-        initialPosition = playerController.transform.position;
-        initialRotation = playerController.transform.rotation;
+        //initialPosition = playerController.transform.position;
+        //initialRotation = playerController.transform.rotation;
     }
 
-    public void Recenter()
+    public void Recenter(Vector3 initialPosition)
     {
         // 1. Reset Oculus tracking orientation
         OVRManager.display.RecenterPose();

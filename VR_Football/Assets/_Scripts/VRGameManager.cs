@@ -26,6 +26,8 @@ public class VRGameManager : MonoBehaviour
 
     public TMP_Text playerNameText;
 
+    public OVRPlayerController playerController;
+
     // VRUIPositioner references have been removed.
 
     private string _saveFilePath;
@@ -193,12 +195,13 @@ public class VRGameManager : MonoBehaviour
 
     public void LaunchChapterContent(GameObject chapterManagerObject)
     {
-        VRRecenter.Instance.Recenter();
         // 1. Hide all main UI panels (ChapterPanel, StartPanel, etc.)
         TransitionToPanel(null); // Passing null hides all panels
 
         // 2. Deactivate all potential chapter content managers first
         DeactivateAllChapterContent();
+
+        //playerController.enabled=false;
 
         // 3. Activate the specific chapter's content
         if (chapterManagerObject != null)
@@ -241,6 +244,11 @@ public class VRGameManager : MonoBehaviour
         {
             chap3.ResetChapter();
             chap3.StartChapter();
+        }
+        else if (contentObject.GetComponent<DefenceChapter3Left>() is DefenceChapter3Left chap4)
+        {
+            chap4.ResetChapter();
+            chap4.StartChapter();
         }
         // Add checks for all other unique Chapter Manager scripts here.
 

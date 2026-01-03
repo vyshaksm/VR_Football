@@ -12,8 +12,9 @@ public class DefenceChapter2Left : MonoBehaviour
     public Transform playerRig;
     public OVRPlayerController playerController;
 
-    [Header("Player Speed Settings")]
+    [Header("Player Settings")]
     public float reducedSpeedMultiplier = 0.33f;
+    public Vector3 playerStartPosition = new Vector3(0, 0, 0);
 
     [Header("3D Opponent Setup")]
     public GameObject currentOpponent;
@@ -75,7 +76,7 @@ public class DefenceChapter2Left : MonoBehaviour
     public void ResetChapter()
     {
         StopAllCoroutines();
-        VRRecenter.Instance.Recenter();
+        VRRecenter.Instance.Recenter(playerStartPosition);
         currentState = ChapterState.WaitingToStart;
 
         if (playerController != null)
@@ -106,6 +107,7 @@ public class DefenceChapter2Left : MonoBehaviour
         SetUIVisibility(null);
         SetupOpponent();
         StartCoroutine(ApproachRoutine(stage1StopDistance, StartDecision1));
+        VRRecenter.Instance.Recenter(playerStartPosition);
     }
 
     private void SetupOpponent()
@@ -376,5 +378,6 @@ public class DefenceChapter2Left : MonoBehaviour
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
+        VRRecenter.Instance.Recenter(Vector3.zero);
     }
 }

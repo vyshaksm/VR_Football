@@ -14,8 +14,9 @@ public class DefenceChapter1 : MonoBehaviour
     // ⭐ Add reference to the VR Controller
     public OVRPlayerController playerController;
 
-    [Header("Player Speed Settings")]
+    [Header("Player Settings")]
     public float reducedSpeedMultiplier = 0.33f; // One third speed
+    public Vector3 playerStartPosition = Vector3.zero;
 
     [Header("3D Opponent Setup")]
     [Tooltip("Assign the opponent GameObject already placed in the scene.")]
@@ -82,7 +83,8 @@ public class DefenceChapter1 : MonoBehaviour
     {
         StopAllCoroutines();
 
-        VRRecenter.Instance.Recenter();
+
+        VRRecenter.Instance.Recenter(playerStartPosition);
 
         currentState = ChapterState.WaitingToStart;
 
@@ -120,6 +122,7 @@ public class DefenceChapter1 : MonoBehaviour
         SetUIVisibility(null);
         SetupOpponent();
         StartCoroutine(ApproachRoutine(stage1StopDistance, StartDecision1, true));
+        VRRecenter.Instance.Recenter(playerStartPosition);
     }
 
     private void SetupOpponent()
@@ -385,7 +388,7 @@ public class DefenceChapter1 : MonoBehaviour
 
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
         resultsUI.SetActive(false);
-        VRRecenter.Instance.Recenter();
+        VRRecenter.Instance.Recenter(Vector3.zero);
         currentOpponent.SetActive(false);
     }
 }
