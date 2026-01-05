@@ -390,5 +390,6 @@ public class DefenceChapter1 : MonoBehaviour
         resultsUI.SetActive(false);
         VRRecenter.Instance.Recenter(Vector3.zero);
         currentOpponent.SetActive(false);
+        VRGameManager.Instance.DeactivateAllChapterContent();
     }
 }

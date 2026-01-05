@@ -216,7 +216,7 @@ public class VRGameManager : MonoBehaviour
     /// <summary>
     /// Helper function to deactivate all chapter content siblings.
     /// </summary>
-    private void DeactivateAllChapterContent()
+    public void DeactivateAllChapterContent()
     {
         if (chapterContentParent != null)
         {
@@ -227,31 +227,29 @@ public class VRGameManager : MonoBehaviour
         }
     }
 
+    // Inside VRGameManager.cs
     private void InitializeChapterScript(GameObject contentObject)
     {
-
         if (contentObject.GetComponent<DefenceChapter1>() is DefenceChapter1 chap1)
         {
             chap1.ResetChapter();
-            chap1.StartChapter();
+            // chap1.StartChapter(); // REMOVE THIS LINE
         }
         else if (contentObject.GetComponent<DefenceChapter2Left>() is DefenceChapter2Left chap2)
         {
             chap2.ResetChapter();
-            chap2.StartChapter();
+            // chap2.StartChapter(); // REMOVE THIS LINE
         }
         else if (contentObject.GetComponent<DefenceChapter2Right>() is DefenceChapter2Right chap3)
         {
             chap3.ResetChapter();
-            chap3.StartChapter();
+            // chap3.StartChapter(); // REMOVE THIS LINE
         }
         else if (contentObject.GetComponent<DefenceChapter3Left>() is DefenceChapter3Left chap4)
         {
             chap4.ResetChapter();
-            chap4.StartChapter();
+            // chap4.StartChapter(); // REMOVE THIS LINE
         }
-        // Add checks for all other unique Chapter Manager scripts here.
-
         else
         {
             Debug.LogError($"Could not find a recognized Chapter Manager script on {contentObject.name}.");

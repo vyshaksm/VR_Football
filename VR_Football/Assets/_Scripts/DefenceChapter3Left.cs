@@ -195,7 +195,7 @@ public class DefenceChapter3Left : MonoBehaviour
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
             // Support follows child point exactly
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
+            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, approachSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
             // ? STAGE 2 INPUT CHECK: Ensure player is actually moving left
@@ -392,7 +392,9 @@ public class DefenceChapter3Left : MonoBehaviour
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
+        supportingPlayer.gameObject.SetActive(false);
         if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(Vector3.zero);
+        VRGameManager.Instance.DeactivateAllChapterContent();
     }
 
     IEnumerator ButtonBlinkRoutine(Image img, Color col, Action cb)
