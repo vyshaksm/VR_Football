@@ -56,11 +56,11 @@ public class DefenceChapter1 : MonoBehaviour
     public GameObject circle1;
     public GameObject circle2;
     public float holdCheckInterval = 0.1f;
-
+    public float[] angleOffsets;
     private Animator opponentAnimator;
     private string lastWrongAnimationTrigger = "";
 
-    public enum ChapterState { WaitingToStart, Approaching, Decision1, Decision2, Holding, Complete }
+    public enum ChapterState { WaitingToStart, Approaching, Decision1, Decision2, Holding, LateralMove, Complete }
     private ChapterState currentState = ChapterState.WaitingToStart;
 
     void Awake()
@@ -82,33 +82,52 @@ public class DefenceChapter1 : MonoBehaviour
     public void ResetChapter()
     {
         StopAllCoroutines();
-
-
-        VRRecenter.Instance.Recenter(playerStartPosition);
+        if (playerRig != null) playerRig.position = playerStartPosition;
+        if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(playerStartPosition);
 
         currentState = ChapterState.WaitingToStart;
 
-        // ⭐ Reset Player Speed and Movement on Reset
         if (playerController != null)
         {
             playerController.SetMoveScaleMultiplier(1.0f);
-            playerController.enabled= true;
-        }
+            playerController.enabled = true;
+        }     
 
-        if (opponentAnimator != null)
+        if (currentOpponent != null)
         {
-            opponentAnimator.SetBool("Move", false);
-            opponentAnimator.Play("Idle");
+            currentOpponent.SetActive(true);
+
+            opponentAnimator = currentOpponent.GetComponent<Animator>();
+
+            if (opponentAnimator != null)
+            {
+                opponentAnimator.ResetTrigger(lastWrongAnimationTrigger);
+                // 1. Force the Animator back to the "Idle" state immediately
+                opponentAnimator.Play("Idle", 0, 0f);
+
+                // 2. Turn off the "Move" boolean
+                opponentAnimator.SetBool("Move", false);
+            }
+
+            currentOpponent.transform.position = spawnPosition;
+            RotateOpponentToPlayer();
         }
 
-        if (currentOpponent != null) currentOpponent.SetActive(true);
         if (circle1 != null) circle1.SetActive(false);
         if (circle2 != null) circle2.SetActive(false);
 
-        currentOpponent.transform.position = spawnPosition;
         SetUIVisibility(chapterStartUI);
         scoreManager.ResetTotalScore();
-        lastWrongAnimationTrigger = "";
+        lastWrongAnimationTrigger = ""; // Clear the reference string
+    }
+
+    private void RotateOpponentToPlayer()
+    {
+        if (currentOpponent != null)
+        {
+            currentOpponent.transform.LookAt(playerRig.position);
+            currentOpponent.transform.localEulerAngles = new Vector3(0, currentOpponent.transform.localEulerAngles.y, 0);
+        }
     }
 
     public void StartChapter()
@@ -331,14 +350,34 @@ public class DefenceChapter1 : MonoBehaviour
         ShowResults(false, $"Time Out! Try Again\n\nTotal Score: {scoreManager.GetTotalScore()}");
     }
 
+    //IEnumerator WrongAnswerFeedbackRoutine()
+    //{
+    //    if (opponentAnimator != null && !string.IsNullOrEmpty(lastWrongAnimationTrigger))
+    //        opponentAnimator.SetTrigger(lastWrongAnimationTrigger);
+
+    //    yield return new WaitForSeconds(1.0f);
+    //    scoreManager.RecordFinalScore();
+    //    ShowResults(false, $"Wrong Answer! Try Again\n\nTotal Score: {scoreManager.GetTotalScore()}");
+    //}
+
     IEnumerator WrongAnswerFeedbackRoutine()
     {
-        if (opponentAnimator != null && !string.IsNullOrEmpty(lastWrongAnimationTrigger))
-            opponentAnimator.SetTrigger(lastWrongAnimationTrigger);
+        currentState = ChapterState.LateralMove;
 
-        yield return new WaitForSeconds(2.0f);
+        if (opponentAnimator != null)
+        {
+            opponentAnimator.SetBool("Move", true);
+        }
+        float angle= angleOffsets[UnityEngine.Random.Range(0, angleOffsets.Length)];
+        Vector3 movementDir = Quaternion.Euler(0, angle, 0) * Vector3.forward;
+
+        // Force the opponent to look in the direction they are running
+        currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
+
+        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+        yield return new WaitForSeconds(1f);
         scoreManager.RecordFinalScore();
-        ShowResults(false, $"Wrong Answer! Try Again\n\nTotal Score: {scoreManager.GetTotalScore()}");
+        ShowResults(false, "Wrong Choice!");
     }
 
     IEnumerator ButtonBlinkRoutine(Image buttonImage, Color blinkColor, Action onComplete)

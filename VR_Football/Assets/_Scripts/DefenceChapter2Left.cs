@@ -331,7 +331,22 @@ public class DefenceChapter2Left : MonoBehaviour
 
     IEnumerator WrongAnswerFeedbackRoutine()
     {
-        yield return new WaitForSeconds(1.5f);
+        currentState = ChapterState.LateralMove;
+
+        if (opponentAnimator != null)
+        {
+            opponentAnimator.SetBool("Move", true);
+        }
+
+        // --- 1. CALCULATE DIRECTION ---
+        // This moves the opponent diagonally based on your offset
+        Vector3 movementDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
+
+        // Force the opponent to look in the direction they are running
+        currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
+
+        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+        yield return new WaitForSeconds(1f);
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }
