@@ -138,7 +138,7 @@ public class DefenceChapter3Right : MonoBehaviour
         opponentAnimator.SetBool("Move", true);
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
-        // ? Diagonal Right Vector
+        // Diagonal Right Vector
         Vector3 diagonalDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
 
         float reactionTimer = 0f;
@@ -151,11 +151,19 @@ public class DefenceChapter3Right : MonoBehaviour
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
-            // ? Support runs to the LEFT offset point
+            // Support runs to the LEFT offset point
             supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, leftOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            // ? Check Input: Must push stick RIGHT (positive X)
+            // ? BYPASS CHECK: If opponent Z is less than player Z, they have passed you
+            if (currentOpponent.transform.position.z < playerRig.position.z)
+            {
+                StopMovement();
+                ShowResults(false, "Failed! The attacker passed you on the right.");
+                yield break;
+            }
+
+            // Check Input: Must push stick RIGHT (positive X)
             Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
             if (input.x > 0.3f) hasMovedCorrectly = true;
 
@@ -182,24 +190,52 @@ public class DefenceChapter3Right : MonoBehaviour
         opponentAnimator.SetBool("Move", true);
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
+        // Diagonal Right Vector
         Vector3 diagonalDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
+
+        float trackingTimer = 0f;
+        bool hasTrackedCorrectly = false;
 
         while (currentOpponent != null)
         {
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
 
+            // Move Opponent Diagonally Right
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
-            // ? Support follows LEFT offset point
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, leftOffsetPoint.position, approachSpeed * Time.deltaTime);
+            // Support follows the LEFT offset point
+            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, leftOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            // ? STAGE 2 INPUT CHECK: Ensure player is moving RIGHT
-            Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
-            if (input.magnitude > 0.1f && input.x < 0.1f) // If moving but not moving right
+            // ? BYPASS CHECK: Failure if the opponent moves behind the player
+            if (currentOpponent.transform.position.z < playerRig.position.z)
             {
-                ShowResults(false, "Failed! You are not tracking the attacker correctly.");
+                StopMovement();
+                ShowResults(false, "Failed! The attacker bypassed your defense.");
+                yield break;
+            }
+
+            // IMPROVED INPUT CHECK (Right Side)
+            Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+
+            if (input.x > 0.3f)
+            {
+                hasTrackedCorrectly = true;
+            }
+
+            // Punish for standing still too long
+            trackingTimer += Time.deltaTime;
+            if (trackingTimer > reactionTimeLimit && !hasTrackedCorrectly)
+            {
+                StartCoroutine(WrongAnswerFeedbackRoutine());
+                yield break;
+            }
+
+            // Punish for moving in the WRONG direction (Left or Forward/Back)
+            if (input.magnitude > 0.2f && input.x < 0.1f)
+            {
+                StartCoroutine(WrongAnswerFeedbackRoutine());
                 yield break;
             }
 
@@ -338,15 +374,24 @@ public class DefenceChapter3Right : MonoBehaviour
             opponentAnimator.SetBool("Move", true);
         }
 
-        // --- 1. CALCULATE DIRECTION ---
-        // This moves the opponent diagonally based on your offset
+        // 1. Calculate direction once
         Vector3 movementDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
-
-        // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-        yield return new WaitForSeconds(1f);
+        // 2. MOVE OVER TIME
+        float duration = 1.0f; // How long they should run
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            // Move the opponent every frame
+            currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+
+            elapsed += Time.deltaTime;
+            yield return null; // Wait for the next frame
+        }
+
+        // 3. Cleanup
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }

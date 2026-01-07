@@ -58,15 +58,16 @@ public class UIPositioner : MonoBehaviour
         // If we just turned it on, reposition i
     }
 
+    // In UIPositioner.cs
     public void PlaceInFrontOfPlayer()
     {
-        if (playerCamera == null)
-        {
-            Debug.LogWarning("UIPositioner: No player camera assigned.");
-            return;
-        }
+        // Find the actual tracked eye if the reference is lost or generic
+        Transform headTransform = playerCamera;
 
-        Vector3 targetPos = playerCamera.position + playerCamera.forward.normalized * distance;
+        // Better: If using OVR, try to find the CenterEyeAnchor specifically
+        // as it represents the true headset position in world space.
+
+        Vector3 targetPos = headTransform.position + headTransform.forward * distance;
 
         if (useFixedY)
             targetPos.y = fixedY;
@@ -75,7 +76,7 @@ public class UIPositioner : MonoBehaviour
 
         if (facePlayer)
         {
-            Vector3 lookDir = uiParent.transform.position - playerCamera.position;
+            Vector3 lookDir = uiParent.transform.position - headTransform.position;
             lookDir.y = 0;
             uiParent.transform.rotation = Quaternion.LookRotation(lookDir);
         }

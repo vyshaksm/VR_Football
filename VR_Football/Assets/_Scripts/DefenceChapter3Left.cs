@@ -29,7 +29,7 @@ public class DefenceChapter3Left : MonoBehaviour
     public float approachSpeed = 2.5f;
 
     [Header("Chapter 3 Specifics")]
-    public float leftAngleOffset = -45f; // Ensures movement is 45 degrees to the left
+    public float leftAngleOffset = -45f;
     public float reactionTimeLimit = 1.0f;
 
     [Header("UI Panel References")]
@@ -131,14 +131,13 @@ public class DefenceChapter3Left : MonoBehaviour
         RotateOpponentToPlayer();
     }
 
-    // --- STAGE 1 ---
+    // --- STAGE 1: INITIAL APPROACH ---
     IEnumerator InitialApproachWithSupport()
     {
         currentState = ChapterState.InitialMove;
         opponentAnimator.SetBool("Move", true);
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
-        // Vector calculation for diagonal left
         Vector3 diagonalDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
 
         float reactionTimer = 0f;
@@ -148,22 +147,28 @@ public class DefenceChapter3Left : MonoBehaviour
         {
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
 
-            // Move Opponent Diagonally Left
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
-            // Support runs to child point
             supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            // Check Input: Must push stick LEFT (negative X)
+            // ? BYPASS CHECK: If opponent Z is less than player Z, they have passed you
+            if (currentOpponent.transform.position.z < playerRig.position.z)
+            {
+                StopMovement();
+                ShowResults(false, "Failed! The attacker passed you.");
+                yield break;
+            }
+
+            // Input Check
             Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
             if (input.x < -0.3f) hasMovedCorrectly = true;
 
             reactionTimer += Time.deltaTime;
             if (reactionTimer > reactionTimeLimit && !hasMovedCorrectly)
             {
-                ShowResults(false, "Failed! You didn't track the opponent's move left.");
+                StartCoroutine(WrongAnswerFeedbackRoutine());
                 yield break;
             }
 
@@ -183,26 +188,42 @@ public class DefenceChapter3Left : MonoBehaviour
         opponentAnimator.SetBool("Move", true);
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
-        // Re-calculating the diagonal vector to ensure it's applied here too
         Vector3 diagonalDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
+
+        float trackingTimer = 0f;
+        bool hasTrackedCorrectly = false;
 
         while (currentOpponent != null)
         {
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
 
-            // Move Opponent Diagonally Left
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
-            // Support follows child point exactly
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, approachSpeed * Time.deltaTime);
+            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            // ? STAGE 2 INPUT CHECK: Ensure player is actually moving left
-            Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
-            if (input.magnitude > 0.1f && input.x > -0.1f) // If moving but not moving left
+            // ? BYPASS CHECK: Failure if the opponent moves behind the player
+            if (currentOpponent.transform.position.z < playerRig.position.z)
             {
-                ShowResults(false, "Failed! You are not tracking the attacker correctly.");
+                StopMovement();
+                ShowResults(false, "Failed! The attacker bypassed your defense.");
+                yield break;
+            }
+
+            Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+            if (input.x < -0.3f) hasTrackedCorrectly = true;
+
+            trackingTimer += Time.deltaTime;
+            if (trackingTimer > reactionTimeLimit && !hasTrackedCorrectly)
+            {
+                StartCoroutine(WrongAnswerFeedbackRoutine());
+                yield break;
+            }
+
+            if (input.magnitude > 0.2f && input.x > 0.1f)
+            {
+                StartCoroutine(WrongAnswerFeedbackRoutine());
                 yield break;
             }
 
@@ -218,49 +239,34 @@ public class DefenceChapter3Left : MonoBehaviour
     IEnumerator SupportStealRoutine()
     {
         bool animationTriggered = false;
-
-        // Ensure the move animation is active at the start of the sprint
-        if (supportAnimator != null)
-        {
-            supportAnimator.SetBool("Move", true);
-        }
+        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
         while (Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position) > 0.4f)
         {
             float distanceToOpponent = Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position);
 
-            // ? TRIGGER STEAL: Switch from Move to Steal
             if (!animationTriggered && distanceToOpponent <= stealTriggerDistance)
             {
                 if (supportAnimator != null)
                 {
-                    supportAnimator.SetBool("Move", false); // Stop the run legs
-                    supportAnimator.SetTrigger("Steal");    // Play the tackle
+                    supportAnimator.SetBool("Move", false);
+                    supportAnimator.SetTrigger("Steal");
                 }
                 animationTriggered = true;
             }
 
-            // Move the transform
-            // If triggered, we slow down slightly for the "lunge" effect
             float currentSpeed = animationTriggered ? approachSpeed : supportMoveSpeed;
-
             supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, currentSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            // Break the loop early if we are close enough after triggering
             if (animationTriggered && distanceToOpponent < 0.5f) break;
-
             yield return null;
         }
 
-        // Allow the animation to finish before showing results
         yield return new WaitForSeconds(1.2f);
-
         scoreManager.RecordFinalScore();
         ShowResults(true, "Great Work! Support player stole the ball.");
     }
-
-    // --- Standard Helper Methods ---
 
     private void StartDecision1()
     {
@@ -348,21 +354,21 @@ public class DefenceChapter3Left : MonoBehaviour
     IEnumerator WrongAnswerFeedbackRoutine()
     {
         currentState = ChapterState.LateralMove;
+        if (opponentAnimator != null) opponentAnimator.SetBool("Move", true);
 
-        if (opponentAnimator != null)
-        {
-            opponentAnimator.SetBool("Move", true);
-        }
-
-        // --- 1. CALCULATE DIRECTION ---
-        // This moves the opponent diagonally based on your offset
         Vector3 movementDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
-
-        // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-        yield return new WaitForSeconds(1f);
+        float duration = 1.0f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }
@@ -405,11 +411,11 @@ public class DefenceChapter3Left : MonoBehaviour
     public void OnGoToChapterPanelClicked()
     {
         if (playerController != null) { playerController.SetMoveScaleMultiplier(1.0f); playerController.enabled = true; }
+        VRRecenter.Instance?.Recenter(Vector3.zero); // Recenter before UI transition
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
         supportingPlayer.gameObject.SetActive(false);
-        if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(Vector3.zero);
         VRGameManager.Instance.DeactivateAllChapterContent();
     }
 

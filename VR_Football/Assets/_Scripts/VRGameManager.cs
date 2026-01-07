@@ -71,11 +71,13 @@ public class VRGameManager : MonoBehaviour
         ChapterPanel.SetActive(false);
         ScorePanel.SetActive(false);
 
-        // 2. Activate the target panel
         if (targetPanel != null)
         {
-            // VRUIPositioner logic for parenting and positioning removed.
             targetPanel.SetActive(true);
+
+            // 3. Position ONLY AFTER activation so the UI has its bounds
+            // Use a small delay or ensure this happens after Recenter
+            UIPositioner.Instance?.PlaceInFrontOfPlayer();
         }
 
         // 3. Run specific setup logic

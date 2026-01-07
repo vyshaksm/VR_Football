@@ -374,8 +374,17 @@ public class DefenceChapter1 : MonoBehaviour
         // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-        yield return new WaitForSeconds(1f);
+        float duration = 1.0f; // How long they should run
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            // Move the opponent every frame
+            currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+
+            elapsed += Time.deltaTime;
+            yield return null; // Wait for the next frame
+        }
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }

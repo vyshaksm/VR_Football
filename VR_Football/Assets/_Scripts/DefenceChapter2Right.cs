@@ -328,15 +328,24 @@ public class DefenceChapter2Right : MonoBehaviour
             opponentAnimator.SetBool("Move", true);
         }
 
-        // --- 1. CALCULATE DIRECTION ---
-        // This moves the opponent diagonally based on your offset
+        // 1. Calculate direction once
         Vector3 movementDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
-
-        // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-        yield return new WaitForSeconds(1f);
+        // 2. MOVE OVER TIME
+        float duration = 1.0f; // How long they should run
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            // Move the opponent every frame
+            currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+
+            elapsed += Time.deltaTime;
+            yield return null; // Wait for the next frame
+        }
+
+        // 3. Cleanup
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }

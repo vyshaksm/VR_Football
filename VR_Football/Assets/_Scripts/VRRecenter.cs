@@ -23,7 +23,7 @@ public class VRRecenter : MonoBehaviour
 
         // Save the VALUES, not the reference
         //initialPosition = playerController.transform.position;
-        //initialRotation = playerController.transform.rotation;
+        initialRotation = Quaternion.identity;
     }
 
     public void Recenter(Vector3 initialPosition)

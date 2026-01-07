@@ -338,15 +338,24 @@ public class DefenceChapter2Left : MonoBehaviour
             opponentAnimator.SetBool("Move", true);
         }
 
-        // --- 1. CALCULATE DIRECTION ---
-        // This moves the opponent diagonally based on your offset
+        // 1. Calculate direction once
         Vector3 movementDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
-
-        // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-        yield return new WaitForSeconds(1f);
+        // 2. MOVE OVER TIME
+        float duration = 1.0f; // How long they should run
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            // Move the opponent every frame
+            currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
+
+            elapsed += Time.deltaTime;
+            yield return null; // Wait for the next frame
+        }
+
+        // 3. Cleanup
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }
@@ -385,15 +394,23 @@ public class DefenceChapter2Left : MonoBehaviour
 
     public void OnGoToChapterPanelClicked()
     {
+        // 1. Reset physical presence first
         if (playerController != null)
         {
             playerController.SetMoveScaleMultiplier(1.0f);
             playerController.enabled = true;
         }
+
+        // 2. Recenter the player to world zero BEFORE showing the UI
+        if (VRRecenter.Instance != null)
+            VRRecenter.Instance.Recenter(Vector3.zero);
+
+        // 3. Now transition (this will trigger PlaceInFrontOfPlayer)
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+
+        // 4. Cleanup
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
-        VRRecenter.Instance.Recenter(Vector3.zero);
         VRGameManager.Instance.DeactivateAllChapterContent();
     }
 }
