@@ -252,6 +252,16 @@ public class VRGameManager : MonoBehaviour
             chap4.ResetChapter();
             // chap4.StartChapter(); // REMOVE THIS LINE
         }
+        else if (contentObject.GetComponent<DefenceChapter3Right>() is DefenceChapter3Right chap5)
+        {
+            chap5.ResetChapter();
+            // chap5.StartChapter(); // REMOVE THIS LINE
+        }
+        else if (contentObject.GetComponent<PassingChapter1>() is PassingChapter1 passChap)
+        {
+            passChap.ResetChapter();
+            // passChap.StartChapter(); // REMOVE THIS LINE
+        }
         else
         {
             Debug.LogError($"Could not find a recognized Chapter Manager script on {contentObject.name}.");

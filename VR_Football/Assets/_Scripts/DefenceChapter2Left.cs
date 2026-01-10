@@ -21,6 +21,14 @@ public class DefenceChapter2Left : MonoBehaviour
     public Vector3 spawnPosition = new Vector3(0, 0, 5);
     public float approachSpeed = 2.5f;
 
+    [Header("Support Player Steal Sequence")]
+    public GameObject supportPlayer;
+    public GameObject supportPlayerBall;
+    public GameObject opponentBall;
+    public string stealAnimationTrigger = "Steal";
+    public float supportApproachSpeed = 4.0f;
+    public float stealDistance = 0.8f;
+
     [Header("Chapter 2 Specifics")]
     public float leftAngleOffset = -45f;
     public float lateralMoveDistance = 4.0f;
@@ -49,7 +57,7 @@ public class DefenceChapter2Left : MonoBehaviour
     [Header("Stage Parameters")]
     public string chapterName = "Chapter 2: Lateral Defense Left";
     public float stage1StopDistance = 2.0f;
-    public float stage2StopDistance = 1.5f; // ? Distance required to trigger Decision 2
+    public float stage2StopDistance = 1.5f;
     public float holdTimeRequired = 5.0f;
 
     [Header("Hold Position Check")]
@@ -95,6 +103,11 @@ public class DefenceChapter2Left : MonoBehaviour
         if (circle1 != null) circle1.SetActive(false);
         if (circle2 != null) circle2.SetActive(false);
 
+        // Reset Support Sequence
+        if (supportPlayer != null) supportPlayer.SetActive(false);
+        if (supportPlayerBall != null) supportPlayerBall.SetActive(false);
+        if (opponentBall != null) opponentBall.SetActive(true);
+
         currentOpponent.transform.position = spawnPosition;
         currentOpponent.transform.rotation = Quaternion.Euler(0, 180, 0);
         SetUIVisibility(chapterStartUI);
@@ -129,17 +142,14 @@ public class DefenceChapter2Left : MonoBehaviour
     IEnumerator ApproachRoutine(float stoppingDistance, Action onCompletionAction)
     {
         if (opponentAnimator != null) opponentAnimator.SetBool("Move", true);
-
         while (currentOpponent != null && Vector3.Distance(currentOpponent.transform.position, playerRig.position) > stoppingDistance)
         {
             currentOpponent.transform.position = Vector3.MoveTowards(currentOpponent.transform.position, playerRig.position, approachSpeed * Time.deltaTime);
             RotateOpponentToPlayer();
             yield return null;
         }
-
         if (opponentAnimator != null) opponentAnimator.SetBool("Move", false);
         if (playerController != null) playerController.enabled = false;
-
         yield return new WaitForSeconds(0.2f);
         onCompletionAction?.Invoke();
     }
@@ -157,7 +167,6 @@ public class DefenceChapter2Left : MonoBehaviour
     {
         if (playerController != null) playerController.enabled = true;
         scoreManager.SubmitAnswer(isCorrect, false);
-
         StartCoroutine(ButtonBlinkRoutine(clickedImage, isCorrect ? correctBlinkColor : wrongBlinkColor, () =>
         {
             SetUIVisibility(null);
@@ -165,7 +174,6 @@ public class DefenceChapter2Left : MonoBehaviour
             {
                 if (opponentAnimator != null && !string.IsNullOrEmpty(animationTrigger))
                     opponentAnimator.SetTrigger(animationTrigger);
-
                 StartCoroutine(LateralMoveRoutine());
             }
             else StartCoroutine(WrongAnswerFeedbackRoutine());
@@ -175,43 +183,35 @@ public class DefenceChapter2Left : MonoBehaviour
     IEnumerator LateralMoveRoutine()
     {
         currentState = ChapterState.LateralMove;
+        if (opponentAnimator != null) opponentAnimator.SetBool("Move", true);
 
-        if (opponentAnimator != null)
-        {
-            opponentAnimator.SetBool("Move", true);
-        }
-
-        // --- 1. CALCULATE DIRECTION ---
-        // This moves the opponent diagonally based on your offset
         Vector3 movementDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
-
-        // Force the opponent to look in the direction they are running
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
         float reactionTimer = 0f;
         bool hasMovedLeft = false;
 
-        // --- 2. MOVEMENT & INPUT LOOP ---
         while (currentOpponent != null)
         {
-            // ? Distance Check: We measure distance including Y to ensure proximity
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
-            print ("Distance to Player: " + distToPlayer);
-            // A. Move Opponent
             currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
 
-            // B. INPUT & REACTION CHECK
+            // --- BYPASS CHECK ---
+            // If the opponent moves behind the player's Z position
+            if (currentOpponent.transform.position.z < playerRig.position.z - 0.5f)
+            {
+                if (opponentAnimator != null) opponentAnimator.SetBool("Move", false);
+                scoreManager.RecordFinalScore();
+                ShowResults(false, "Failed! The attacker bypassed your defense.");
+                yield break;
+            }
+
             if (!hasMovedLeft)
             {
                 reactionTimer += Time.deltaTime;
                 Vector2 input = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick);
+                if (input.x < -0.5f) hasMovedLeft = true;
 
-                if (input.x < -0.5f)
-                {
-                    hasMovedLeft = true;
-                }
-
-                // FAIL CONDITIONS
                 bool isMovingWrongWay = (input.x > 0.5f || Mathf.Abs(input.y) > 0.5f);
                 if ((reactionTimer > reactionTimeLimit && !hasMovedLeft) || (isMovingWrongWay && !hasMovedLeft))
                 {
@@ -221,31 +221,17 @@ public class DefenceChapter2Left : MonoBehaviour
                 }
             }
 
-            // C. ? IMPROVED STOPPING CONDITION
-            // We check if the player has successfully closed the gap to the opponent
             if (distToPlayer <= stage2StopDistance)
             {
-                // Stop the opponent immediately
                 if (opponentAnimator != null) opponentAnimator.SetBool("Move", false);
-
-                // Turn opponent to face player before showing the UI
                 RotateOpponentToPlayer();
                 break;
             }
-
             yield return null;
         }
 
-        // --- 3. TRANSITION TO DECISION 2 ---
-        // Ensure locomotion is disabled so the player doesn't drift away from the UI
-        if (playerController != null)
-        {
-            playerController.enabled = false;
-        }
-
+        if (playerController != null) playerController.enabled = false;
         yield return new WaitForSeconds(0.2f);
-
-        // Explicitly call the next stage
         StartDecision2();
     }
 
@@ -262,7 +248,6 @@ public class DefenceChapter2Left : MonoBehaviour
     {
         if (playerController != null) playerController.enabled = true;
         scoreManager.SubmitAnswer(isCorrect, true);
-
         StartCoroutine(ButtonBlinkRoutine(clickedImage, isCorrect ? correctBlinkColor : wrongBlinkColor, () =>
         {
             SetUIVisibility(null);
@@ -304,6 +289,32 @@ public class DefenceChapter2Left : MonoBehaviour
             yield return new WaitForSeconds(holdCheckInterval);
         }
 
+        // --- SUPPORT STEAL SEQUENCE ---
+        if (supportPlayer != null)
+        {
+            supportPlayer.SetActive(true);
+            Animator supportAnimator = supportPlayer.GetComponent<Animator>();
+            if (supportAnimator != null) supportAnimator.SetBool("Move", true);
+
+            while (Vector3.Distance(supportPlayer.transform.position, currentOpponent.transform.position) > stealDistance)
+            {
+                supportPlayer.transform.position = Vector3.MoveTowards(supportPlayer.transform.position, currentOpponent.transform.position, supportApproachSpeed * Time.deltaTime);
+                supportPlayer.transform.LookAt(currentOpponent.transform.position);
+                yield return null;
+            }
+
+            if (supportAnimator != null)
+            {
+                supportAnimator.SetBool("Move", false);
+                supportAnimator.SetTrigger(stealAnimationTrigger);
+            }
+
+            yield return new WaitForSeconds(0.5f);
+            if (opponentBall != null) opponentBall.SetActive(false);
+            if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+            yield return new WaitForSeconds(1.0f);
+        }
+
         scoreManager.RecordFinalScore();
         ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
     }
@@ -332,30 +343,19 @@ public class DefenceChapter2Left : MonoBehaviour
     IEnumerator WrongAnswerFeedbackRoutine()
     {
         currentState = ChapterState.LateralMove;
+        if (opponentAnimator != null) opponentAnimator.SetBool("Move", true);
 
-        if (opponentAnimator != null)
-        {
-            opponentAnimator.SetBool("Move", true);
-        }
-
-        // 1. Calculate direction once
         Vector3 movementDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
-        // 2. MOVE OVER TIME
-        float duration = 1.0f; // How long they should run
+        float duration = 1.0f;
         float elapsed = 0f;
-
         while (elapsed < duration)
         {
-            // Move the opponent every frame
             currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
-
             elapsed += Time.deltaTime;
-            yield return null; // Wait for the next frame
+            yield return null;
         }
-
-        // 3. Cleanup
         scoreManager.RecordFinalScore();
         ShowResults(false, "Wrong Choice!");
     }
@@ -394,21 +394,13 @@ public class DefenceChapter2Left : MonoBehaviour
 
     public void OnGoToChapterPanelClicked()
     {
-        // 1. Reset physical presence first
         if (playerController != null)
         {
             playerController.SetMoveScaleMultiplier(1.0f);
             playerController.enabled = true;
         }
-
-        // 2. Recenter the player to world zero BEFORE showing the UI
-        if (VRRecenter.Instance != null)
-            VRRecenter.Instance.Recenter(Vector3.zero);
-
-        // 3. Now transition (this will trigger PlaceInFrontOfPlayer)
+        if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(Vector3.zero);
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
-
-        // 4. Cleanup
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
         VRGameManager.Instance.DeactivateAllChapterContent();

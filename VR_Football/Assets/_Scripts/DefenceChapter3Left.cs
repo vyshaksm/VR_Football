@@ -62,6 +62,9 @@ public class DefenceChapter3Left : MonoBehaviour
     private Coroutine timerCoroutine;
     private Vector3 supportWorldStartPosition;
 
+    public GameObject supportPlayerBall;    // Ball attached to support player (disabled by default)
+    public GameObject opponentBall;         // Ball attached to the opponent (enabled by default)
+
     void Awake()
     {
         if (currentOpponent != null) opponentAnimator = currentOpponent.GetComponent<Animator>();
@@ -101,6 +104,10 @@ public class DefenceChapter3Left : MonoBehaviour
             if (supportAnimator != null) { supportAnimator.SetBool("Move", false); supportAnimator.Play("Idle"); }
             supportingPlayer.LookAt(currentOpponent.transform);
         }
+
+        // --- BALL RESET LOGIC ---
+        if (supportPlayerBall != null) supportPlayerBall.SetActive(false);
+        if (opponentBall != null) opponentBall.SetActive(true);
 
         if (currentOpponent != null)
         {
@@ -245,6 +252,7 @@ public class DefenceChapter3Left : MonoBehaviour
         {
             float distanceToOpponent = Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position);
 
+            // Trigger steal when within distance
             if (!animationTriggered && distanceToOpponent <= stealTriggerDistance)
             {
                 if (supportAnimator != null)
@@ -252,6 +260,11 @@ public class DefenceChapter3Left : MonoBehaviour
                     supportAnimator.SetBool("Move", false);
                     supportAnimator.SetTrigger("Steal");
                 }
+
+                // --- BALL SWAP LOGIC ---
+                if (opponentBall != null) opponentBall.SetActive(false);
+                if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+
                 animationTriggered = true;
             }
 
