@@ -4,7 +4,7 @@ using UnityEngine;
 public class MoveToTarget : MonoBehaviour
 {
     [Header("Highlight Settings")]
-    public GameObject highlightVisual; // Drag a 3D icon/glow child object here
+    public Outline highlightVisual; // Drag a 3D icon/glow child object here
 
     [Header("Movement Settings")]
     public Transform targetDestination;
@@ -19,7 +19,7 @@ public class MoveToTarget : MonoBehaviour
 
     public void SetHighlight(bool active)
     {
-        if (highlightVisual != null) highlightVisual.SetActive(active);
+        if (highlightVisual != null) highlightVisual.enabled=active;
     }
 
     public void StartMovement(Transform carrier)
@@ -37,34 +37,54 @@ public class MoveToTarget : MonoBehaviour
 
     IEnumerator ShootRoutine(GameObject ball, Transform goal, float duration, System.Action onGoalScored)
     {
-        // Face Goal
+        Rigidbody rb = ball.GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = true; // Lock physics for the shot path
+
         Vector3 dir = (goal.position - transform.position).normalized;
         dir.y = 0;
         transform.rotation = Quaternion.LookRotation(dir);
 
         if (animator != null) animator.SetTrigger("Shoot");
-        yield return new WaitForSeconds(0.25f); // Sync with kick frame
+        yield return new WaitForSeconds(0.25f);
 
         float elapsed = 0;
         Vector3 startPos = ball.transform.position;
+        // We target the center of the goal post
+        Vector3 targetPos = goal.position;
+
         while (elapsed < duration)
         {
-            ball.transform.position = Vector3.Lerp(startPos, goal.position, elapsed / duration);
+            ball.transform.position = Vector3.Lerp(startPos, targetPos, elapsed / duration);
             elapsed += Time.deltaTime;
             yield return null;
         }
-        ball.transform.position = goal.position;
+
+        ball.transform.position = targetPos;
+        if (rb != null) rb.isKinematic = false; // Release for gravity/physics
         onGoalScored?.Invoke();
     }
 
     void Update()
     {
-        if (!isMoving) return;
+        if (!isMoving || targetDestination == null) return;
 
-        if (Vector3.Distance(transform.position, targetDestination.position) > 0.3f)
+        float distance = Vector3.Distance(transform.position, targetDestination.position);
+
+        if (distance > 0.3f)
         {
+            // 1. Calculate direction to destination
+            Vector3 dir = (targetDestination.position - transform.position).normalized;
+            dir.y = 0; // Keep the player upright
+
+            // 2. Rotate to face destination FIRST
+            if (dir != Vector3.zero)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(dir);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, rotationSpeed * Time.deltaTime);
+            }
+
+            // 3. Move forward
             transform.position = Vector3.MoveTowards(transform.position, targetDestination.position, moveSpeed * Time.deltaTime);
-            RotateTowards(targetDestination.position);
         }
         else
         {
@@ -78,6 +98,9 @@ public class MoveToTarget : MonoBehaviour
         Vector3 dir = (position - transform.position).normalized; dir.y = 0;
         if (dir != Vector3.zero) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), rotationSpeed * Time.deltaTime);
     }
+
+    // Add this to MoveToTarget.cs
+    public bool IsMoving() => isMoving;
 
     public void StopAndReset()
     {
