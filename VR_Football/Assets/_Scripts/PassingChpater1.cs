@@ -23,8 +23,8 @@ public class PassingChapter1 : MonoBehaviour
 
     [Header("Participants")]
     public GameObject goalkeeper;
+    public GameObject teamPlayer1;
     public GameObject teamPlayer2;
-    public GameObject teamPlayer5;
     public GameObject oppoGoalkeeper;
     public GameObject ball;
 
@@ -71,7 +71,7 @@ public class PassingChapter1 : MonoBehaviour
     private void InitializePositions()
     {
         if (isInitialized) return;
-        RecordPosition(goalkeeper); RecordPosition(teamPlayer2); RecordPosition(teamPlayer5);
+        RecordPosition(goalkeeper); RecordPosition(teamPlayer1); RecordPosition(teamPlayer2);
         RecordPosition(ball);
         if (allTeammates != null) foreach (GameObject go in allTeammates) RecordPosition(go);
         if (allOpponents != null) foreach (GameObject go in allOpponents) RecordPosition(go);
@@ -142,142 +142,133 @@ public class PassingChapter1 : MonoBehaviour
         StartCoroutine(ExecutePassingSequence());
     }
 
+    private GameObject currentPasser; // Tracks who is currently executing a pass
+
     IEnumerator GlobalBallTrackingRoutine()
     {
         while (currentState != ChapterState.Complete)
         {
             if (ball != null)
             {
-                // 1. Handle Teammates
                 if (allTeammates != null)
                 {
                     foreach (GameObject p in allTeammates)
                     {
-                        if (p == null || p == playerRig.gameObject) continue;
+                        // SKIP if: VR Player, currently moving to a target, or is the active passer
+                        if (p == null || p == playerRig.gameObject || p == currentPasser) continue;
 
-                        // If the player is moving to a target, skip ball tracking 
-                        // so they can face their destination.
                         MoveToTarget mtt = p.GetComponent<MoveToTarget>();
-                        if (mtt != null && mtt.IsMoving())
-                        {
-                            continue;
-                        }
+                        if (mtt != null && mtt.IsMoving()) continue;
 
                         RotateTowards(p, ball.transform.position);
                     }
                 }
 
-                // 2. Handle Opponents
                 if (allOpponents != null)
                 {
                     foreach (GameObject p in allOpponents)
                     {
-                        if (p == null) continue;
+                        if (p == null || p == currentPasser) continue;
 
-                        // Opponents also need to face where they are running
                         MoveToTarget mtt = p.GetComponent<MoveToTarget>();
-                        if (mtt != null && mtt.IsMoving())
-                        {
-                            continue;
-                        }
+                        if (mtt != null && mtt.IsMoving()) continue;
 
                         RotateTowards(p, ball.transform.position);
                     }
                 }
             }
-
-            // Wait for the next frame
             yield return null;
         }
     }
 
     IEnumerator ExecutePassingSequence()
     {
-        // Pass 1: GK to P2
-        yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer2, true));
+        yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, true));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
-        // Pass 2: P2 to P5
-        yield return StartCoroutine(PassBallRoutine(teamPlayer2, teamPlayer5, true));
+        yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, true));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
-        // Pass 3: P5 to VR Player
-        yield return StartCoroutine(PassBallRoutine(teamPlayer5, playerRig.gameObject, true));
+        yield return StartCoroutine(PassBallRoutine(teamPlayer2, playerRig.gameObject, true));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
-        // Start movement logic for other players
         TriggerFieldMovement();
 
         currentState = ChapterState.WaitingForTurn;
 
-        // Capture the Y rotation the moment the player receives the ball
-        float startYRotation = 0;
-        float requiredTurnAngle = 90f; // Set this to the degrees you want (e.g., 90 for a shoulder check)
+        // Capture current Y rotation to detect turn angle from this starting point
+        float startYRotation = playerCamera.eulerAngles.y;
+        float requiredTurnAngle = 90f;
 
         while (currentState == ChapterState.WaitingForTurn)
         {
-            // Calculate how far the player has turned from the start point
             float currentYRotation = playerCamera.eulerAngles.y;
             float degreesTurned = Mathf.Abs(Mathf.DeltaAngle(startYRotation, currentYRotation));
 
-            // If turned more than the limit (either left or right), move to decision
             if (degreesTurned >= requiredTurnAngle)
             {
                 break;
             }
-
             yield return null;
         }
 
-        // Begin the Decision Phase (UI appears, timer starts)
         yield return StartCoroutine(DecisionPhaseRoutine());
     }
+
     // ? MODIFIED: Includes a 'requireGaze' check inside the movement loop
     IEnumerator PassBallRoutine(GameObject passer, GameObject receiver, bool requireGaze)
     {
         if (passer == null || receiver == null) yield break;
 
+        currentPasser = passer; // Set as current passer to stop GlobalBallTracking from interfering
+
+        // 1. ROTATION PHASE
         if (passer != playerRig.gameObject)
         {
             Vector3 targetDir = (receiver.transform.position - passer.transform.position).normalized;
             targetDir.y = 0;
-            Quaternion targetRotation = Quaternion.LookRotation(targetDir);
 
-            // Add a 'timeout' so if it doesn't rotate perfectly in 1 second, it passes anyway
-            float timeout = 0f;
-            while (Quaternion.Angle(passer.transform.rotation, targetRotation) > 2.0f && timeout < 1.0f)
+            if (targetDir != Vector3.zero)
             {
-                passer.transform.rotation = Quaternion.Slerp(
-                    passer.transform.rotation,
-                    targetRotation,
-                    rotationSpeed * Time.deltaTime
-                );
-                timeout += Time.deltaTime;
-                yield return null;
+                Quaternion targetRotation = Quaternion.LookRotation(targetDir);
+
+                // Rotate smoothly until nearly facing the target or timeout is reached
+                float timeout = 0f;
+                while (Quaternion.Angle(passer.transform.rotation, targetRotation) > 0.1f && timeout < 0.5f)
+                {
+                    passer.transform.rotation = Quaternion.RotateTowards(
+                        passer.transform.rotation,
+                        targetRotation,
+                        rotationSpeed * Time.deltaTime
+                    );
+                    timeout += Time.deltaTime;
+                    yield return null;
+                }
+                passer.transform.rotation = targetRotation;
             }
 
-            passer.transform.rotation = targetRotation;
-
             Animator anim = passer.GetComponent<Animator>();
-            if (anim != null) anim.SetTrigger("Pass");
+            if (anim != null)
+            {
+                anim.SetTrigger("Pass");
+                anim.Update(0);
+            }
         }
 
-        // Increase this slightly to ensure the animation "kick" frame is hit
-        yield return new WaitForSeconds(0.25f);
+        yield return new WaitForSeconds(0.25f); // Sync with foot-to-ball contact animation
 
-        // Ball movement logic
+        // 3. BALL MOVEMENT
         float elapsed = 0;
         Vector3 startPos = ball.transform.position;
-
-        // Fix: Ensure the ball is kinematic DURING the flight so gravity doesn't fight the Lerp
         Rigidbody rb = ball.GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = true;
 
         while (elapsed < passDuration)
         {
             float t = Mathf.SmoothStep(0, 1, elapsed / passDuration);
-            Vector3 targetPos = receiver.transform.position + (Vector3.up * ballFloorOffset);
-            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, t);
+            Vector3 currentTarget = receiver.transform.position + (Vector3.up * ballFloorOffset);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, currentTarget, t);
             currentPos.y += Mathf.Sin(t * Mathf.PI) * passHeight;
 
             ball.transform.position = currentPos;
@@ -289,13 +280,14 @@ public class PassingChapter1 : MonoBehaviour
             yield return null;
         }
 
-        // End of pass: Set final position and turn physics back on
         ball.transform.position = receiver.transform.position + (Vector3.up * ballFloorOffset);
         if (rb != null)
         {
             rb.isKinematic = false;
             rb.linearVelocity = Vector3.zero;
         }
+
+        currentPasser = null; // Reset so the player can return to tracking the ball
     }
 
     // ... (DecisionPhaseRoutine, UpdateHighlights, IsLookingAtGoal, GetTeammateUnderGaze, RotateTowards remain the same) ...
