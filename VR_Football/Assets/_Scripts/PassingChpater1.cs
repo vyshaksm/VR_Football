@@ -431,8 +431,20 @@ public class PassingChapter1 : MonoBehaviour
 
     public void OnGoToChapterPanelClicked()
     {
-        VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+        // 1. Recenter the player FIRST so we know where they are
         VRRecenter.Instance.Recenter(Vector3.zero);
+
+        // 2. Transition to the panel
+        VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+
+        // 3. EXPLICITLY tell the UI to move to the new player position
+        if (UIPositioner.Instance != null)
+        {
+            UIPositioner.Instance.PlaceInFrontOfPlayer();
+        }
+
+        // 4. Cleanup
         VRGameManager.Instance.DeactivateAllChapterContent();
+        resultsUI.SetActive(false);
     }
 }

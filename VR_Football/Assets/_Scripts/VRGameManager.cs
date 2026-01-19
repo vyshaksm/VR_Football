@@ -64,7 +64,7 @@ public class VRGameManager : MonoBehaviour
     public void TransitionToPanel(GameObject targetPanel)
     {
         // 1. Deactivate all main panels
-        UIPositioner.Instance?.PlaceInFrontOfPlayer();
+        //UIPositioner.Instance?.PlaceInFrontOfPlayer();
 
         LoginPanel.SetActive(false);
         StartPanel.SetActive(false);
