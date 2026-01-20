@@ -4,16 +4,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
-using Unity.Mathematics;
 
 public class PassingChapter1 : MonoBehaviour
 {
-    // ... (Enums and Headers remain the same) ...
     public enum ChapterState { WaitingToStart, PassingSequence, WaitingForTurn, Decision, Complete }
 
     [Header("Goal & Highlighting")]
     public Transform goalTarget;
     public Outline goalHighlight;
+    public Outline footballHighlight;
 
     [Header("Component Dependencies")]
     public ChapterScoringManager scoreManager;
@@ -61,13 +60,12 @@ public class PassingChapter1 : MonoBehaviour
     private ChapterState currentState = ChapterState.WaitingToStart;
     private Dictionary<GameObject, Vector3> startPositions = new Dictionary<GameObject, Vector3>();
     private Dictionary<GameObject, Quaternion> startRotations = new Dictionary<GameObject, Quaternion>();
-    private MoveToTarget lastHighlightedTeammate;
     private bool isInitialized = false;
-    private bool gazeFailed = false; // ? TRACKS GAZE FAILURE
+    private bool gazeFailed = false;
+    private GameObject currentPasser;
 
     void Start() { scoreManager.chapterName = this.chapterName; ResetChapter(); }
 
-    // ... (InitializePositions, RecordPosition, ResetChapter, ResetPlayerObject, StartChapter remain the same) ...
     private void InitializePositions()
     {
         if (isInitialized) return;
@@ -82,21 +80,20 @@ public class PassingChapter1 : MonoBehaviour
 
     public void ResetChapter()
     {
-        // 1. Kill all active passing/movement logic immediately
         StopAllCoroutines();
-
         InitializePositions();
         gazeFailed = false;
+
+        if (footballHighlight != null) footballHighlight.enabled = false;
 
         if (ball != null)
         {
             Rigidbody rb = ball.GetComponent<Rigidbody>();
             if (rb != null)
             {
-                // Fully neutralize physics
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
-                rb.isKinematic = true; // Stop physics from moving it during reset
+                rb.isKinematic = true;
             }
 
             if (startPositions.ContainsKey(ball))
@@ -106,7 +103,6 @@ public class PassingChapter1 : MonoBehaviour
             }
         }
 
-        // Reset Players
         foreach (var entry in startPositions)
         {
             if (entry.Key != null && entry.Key != ball)
@@ -114,7 +110,6 @@ public class PassingChapter1 : MonoBehaviour
         }
 
         if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(playerStartPosition);
-
         if (decisionUI != null) decisionUI.SetActive(false);
         if (goalHighlight != null) goalHighlight.enabled = false;
 
@@ -137,12 +132,13 @@ public class PassingChapter1 : MonoBehaviour
     {
         InitializePositions();
         SetUIVisibility(null);
+
+        if (footballHighlight != null) footballHighlight.enabled = true;
+
         currentState = ChapterState.PassingSequence;
         StartCoroutine(GlobalBallTrackingRoutine());
         StartCoroutine(ExecutePassingSequence());
     }
-
-    private GameObject currentPasser; // Tracks who is currently executing a pass
 
     IEnumerator GlobalBallTrackingRoutine()
     {
@@ -150,31 +146,20 @@ public class PassingChapter1 : MonoBehaviour
         {
             if (ball != null)
             {
-                if (allTeammates != null)
+                foreach (GameObject p in allTeammates)
                 {
-                    foreach (GameObject p in allTeammates)
-                    {
-                        // SKIP if: VR Player, currently moving to a target, or is the active passer
-                        if (p == null || p == playerRig.gameObject || p == currentPasser) continue;
-
-                        MoveToTarget mtt = p.GetComponent<MoveToTarget>();
-                        if (mtt != null && mtt.IsMoving()) continue;
-
-                        RotateTowards(p, ball.transform.position);
-                    }
+                    if (p == null || p == playerRig.gameObject || p == currentPasser) continue;
+                    MoveToTarget mtt = p.GetComponent<MoveToTarget>();
+                    if (mtt != null && mtt.IsMoving()) continue;
+                    RotateTowards(p, ball.transform.position);
                 }
 
-                if (allOpponents != null)
+                foreach (GameObject p in allOpponents)
                 {
-                    foreach (GameObject p in allOpponents)
-                    {
-                        if (p == null || p == currentPasser) continue;
-
-                        MoveToTarget mtt = p.GetComponent<MoveToTarget>();
-                        if (mtt != null && mtt.IsMoving()) continue;
-
-                        RotateTowards(p, ball.transform.position);
-                    }
+                    if (p == null || p == currentPasser) continue;
+                    MoveToTarget mtt = p.GetComponent<MoveToTarget>();
+                    if (mtt != null && mtt.IsMoving()) continue;
+                    RotateTowards(p, ball.transform.position);
                 }
             }
             yield return null;
@@ -183,20 +168,22 @@ public class PassingChapter1 : MonoBehaviour
 
     IEnumerator ExecutePassingSequence()
     {
-        yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, true));
+        // Passes 1 and 2: requireGaze is FALSE so the player can scan the field
+        yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, false));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
-        yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, true));
+        yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, false));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
+        // Pass 3: requireGaze is TRUE. Player must watch the ball coming to them.
         yield return StartCoroutine(PassBallRoutine(teamPlayer2, playerRig.gameObject, true));
         if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
-        TriggerFieldMovement();
+        if (footballHighlight != null) footballHighlight.enabled = false;
 
+        TriggerFieldMovement();
         currentState = ChapterState.WaitingForTurn;
 
-        // Capture current Y rotation to detect turn angle from this starting point
         float startYRotation = playerCamera.eulerAngles.y;
         float requiredTurnAngle = 90f;
 
@@ -204,25 +191,18 @@ public class PassingChapter1 : MonoBehaviour
         {
             float currentYRotation = playerCamera.eulerAngles.y;
             float degreesTurned = Mathf.Abs(Mathf.DeltaAngle(startYRotation, currentYRotation));
-
-            if (degreesTurned >= requiredTurnAngle)
-            {
-                break;
-            }
+            if (degreesTurned >= requiredTurnAngle) break;
             yield return null;
         }
 
         yield return StartCoroutine(DecisionPhaseRoutine());
     }
 
-    // ? MODIFIED: Includes a 'requireGaze' check inside the movement loop
     IEnumerator PassBallRoutine(GameObject passer, GameObject receiver, bool requireGaze)
     {
         if (passer == null || receiver == null) yield break;
+        currentPasser = passer;
 
-        currentPasser = passer; // Set as current passer to stop GlobalBallTracking from interfering
-
-        // 1. ROTATION PHASE
         if (passer != playerRig.gameObject)
         {
             Vector3 targetDir = (receiver.transform.position - passer.transform.position).normalized;
@@ -231,16 +211,10 @@ public class PassingChapter1 : MonoBehaviour
             if (targetDir != Vector3.zero)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(targetDir);
-
-                // Rotate smoothly until nearly facing the target or timeout is reached
                 float timeout = 0f;
                 while (Quaternion.Angle(passer.transform.rotation, targetRotation) > 0.1f && timeout < 0.5f)
                 {
-                    passer.transform.rotation = Quaternion.RotateTowards(
-                        passer.transform.rotation,
-                        targetRotation,
-                        rotationSpeed * Time.deltaTime
-                    );
+                    passer.transform.rotation = Quaternion.RotateTowards(passer.transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
                     timeout += Time.deltaTime;
                     yield return null;
                 }
@@ -248,16 +222,11 @@ public class PassingChapter1 : MonoBehaviour
             }
 
             Animator anim = passer.GetComponent<Animator>();
-            if (anim != null)
-            {
-                anim.SetTrigger("Pass");
-                anim.Update(0);
-            }
+            if (anim != null) { anim.SetTrigger("Pass"); anim.Update(0); }
         }
 
-        yield return new WaitForSeconds(0.25f); // Sync with foot-to-ball contact animation
+        yield return new WaitForSeconds(0.25f);
 
-        // 3. BALL MOVEMENT
         float elapsed = 0;
         Vector3 startPos = ball.transform.position;
         Rigidbody rb = ball.GetComponent<Rigidbody>();
@@ -267,10 +236,8 @@ public class PassingChapter1 : MonoBehaviour
         {
             float t = Mathf.SmoothStep(0, 1, elapsed / passDuration);
             Vector3 currentTarget = receiver.transform.position + (Vector3.up * ballFloorOffset);
-
             Vector3 currentPos = Vector3.Lerp(startPos, currentTarget, t);
             currentPos.y += Mathf.Sin(t * Mathf.PI) * passHeight;
-
             ball.transform.position = currentPos;
 
             if (requireGaze && !IsTargetInView(ball.transform) && !IsTargetInView(passer.transform) && !IsTargetInView(receiver.transform))
@@ -281,21 +248,18 @@ public class PassingChapter1 : MonoBehaviour
         }
 
         ball.transform.position = receiver.transform.position + (Vector3.up * ballFloorOffset);
-        if (rb != null)
-        {
-            rb.isKinematic = false;
-            rb.linearVelocity = Vector3.zero;
-        }
-
-        currentPasser = null; // Reset so the player can return to tracking the ball
+        if (rb != null) { rb.isKinematic = false; rb.linearVelocity = Vector3.zero; }
+        currentPasser = null;
     }
-
-    // ... (DecisionPhaseRoutine, UpdateHighlights, IsLookingAtGoal, GetTeammateUnderGaze, RotateTowards remain the same) ...
 
     IEnumerator DecisionPhaseRoutine()
     {
         currentState = ChapterState.Decision;
         if (decisionUI != null) decisionUI.SetActive(true);
+
+        // 1. Start the timer for score calculation (Missing in your original code)
+        scoreManager.StartExerciseTimer();
+
         float timer = decisionTimeLimit;
 
         while (timer > 0)
@@ -308,16 +272,16 @@ public class PassingChapter1 : MonoBehaviour
 
             if (OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger))
             {
-                // FAIL: Shoot directly at goal
                 if (IsLookingAtGoal())
                 {
+                    // 2. Submit wrong answer to finalize 0 points
+                    scoreManager.SubmitAnswer(false, true);
                     decisionUI.SetActive(false);
                     yield return StartCoroutine(PassBallRoutine(playerRig.gameObject, oppoGoalkeeper, false));
                     ShowResults(false, "You shot at the goal; the keeper saved it.");
                     yield break;
                 }
 
-                // CHECK: Pass to teammate
                 GameObject targetGo = GetTeammateUnderGaze();
                 if (targetGo != null)
                 {
@@ -326,45 +290,44 @@ public class PassingChapter1 : MonoBehaviour
 
                     if (targetGo == correctTeammate)
                     {
+                        // 3. Submit correct answer to calculate speed-based points
+                        scoreManager.SubmitAnswer(true, true);
+
                         MoveToTarget mtt = targetGo.GetComponent<MoveToTarget>();
                         mtt.ShootAtGoal(ball, goalTarget, 0.7f, () => {
                             scoreManager.RecordFinalScore();
-                            ShowResults(true, "GOAL! Great vision and finish.");
+                            ShowResults(true, $"GOAL! Great vision and finish.\n\nTotal Score: {scoreManager.GetTotalScore()}");
                         });
                     }
-                    else { ShowResults(false, "FAILED! Passed to a marked teammate."); }
+                    else
+                    {
+                        // 4. Submit wrong answer for passing to wrong person
+                        scoreManager.SubmitAnswer(false, true);
+                        ShowResults(false, "FAILED! Passed to a marked teammate.");
+                    }
                     yield break;
                 }
             }
             yield return null;
         }
+
+        // 5. Submit failure for Time Out
+        scoreManager.SubmitAnswer(false, true);
         ShowResults(false, "TIME OUT! You were tackled.");
     }
 
     void UpdateHighlights()
     {
-        // 1. Check if the player is looking at the goal first
         bool lookingAtGoal = IsLookingAtGoal();
+        if (goalHighlight != null) goalHighlight.enabled = lookingAtGoal;
 
-        // Toggle the goal highlight based on the check
-        if (goalHighlight != null)
-            goalHighlight.enabled = lookingAtGoal;
-
-        // 2. Priority Logic: If looking at the goal, we DON'T look for teammates.
-        // This prevents double-highlighting.
         GameObject bestTeammate = lookingAtGoal ? null : GetTeammateUnderGaze();
 
-        // 3. Update teammate outlines
         foreach (GameObject t in allTeammates)
         {
             if (t == null) continue;
             MoveToTarget mtt = t.GetComponent<MoveToTarget>();
-            if (mtt != null)
-            {
-                // If bestTeammate is null (because we are looking at the goal), 
-                // all teammate highlights will turn off.
-                mtt.SetHighlight(t == bestTeammate);
-            }
+            if (mtt != null) mtt.SetHighlight(t == bestTeammate);
         }
     }
 
@@ -391,18 +354,13 @@ public class PassingChapter1 : MonoBehaviour
     bool IsTargetInView(Transform target)
     {
         if (target == null) return false;
-
-        // Use a SphereCast for tracking - it's okay if it "hits" more than one thing here
-        // because we are only checking if it hits the SPECIFIC target we care about.
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         if (Physics.SphereCast(ray, gazeSphereRadius, out RaycastHit hit, 50f))
         {
             if (hit.transform == target || hit.transform.IsChildOf(target)) return true;
         }
-
-        // Fallback: Use a wider Dot Product for "Peripheral Vision"
         Vector3 toTarget = (target.position - playerCamera.position).normalized;
-        return Vector3.Dot(playerCamera.forward, toTarget) > 0.85f; // Generous 30-degree cone
+        return Vector3.Dot(playerCamera.forward, toTarget) > 0.85f;
     }
 
     private void SetUIVisibility(GameObject activeUI)
@@ -431,19 +389,9 @@ public class PassingChapter1 : MonoBehaviour
 
     public void OnGoToChapterPanelClicked()
     {
-        // 1. Recenter the player FIRST so we know where they are
         VRRecenter.Instance.Recenter(Vector3.zero);
-
-        // 2. Transition to the panel
         VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
-
-        // 3. EXPLICITLY tell the UI to move to the new player position
-        if (UIPositioner.Instance != null)
-        {
-            UIPositioner.Instance.PlaceInFrontOfPlayer();
-        }
-
-        // 4. Cleanup
+        if (UIPositioner.Instance != null) UIPositioner.Instance.PlaceInFrontOfPlayer();
         VRGameManager.Instance.DeactivateAllChapterContent();
         resultsUI.SetActive(false);
     }
