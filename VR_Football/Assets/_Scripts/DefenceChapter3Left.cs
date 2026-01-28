@@ -95,17 +95,27 @@ public class DefenceChapter3Left : MonoBehaviour
             playerController.enabled = true;
         }
 
-        if (opponentAnimator != null) { opponentAnimator.SetBool("Move", false); opponentAnimator.Play("Idle"); }
+        if (opponentAnimator != null)
+        {
+            opponentAnimator.SetBool("Move", false);
+            opponentAnimator.Play("Idle", 0, 0f); // Reset to first frame
+        }
 
         if (supportingPlayer != null)
         {
             supportingPlayer.gameObject.SetActive(true);
+
+            // FIX: Reset to the captured start position
             supportingPlayer.position = supportWorldStartPosition;
-            if (supportAnimator != null) { supportAnimator.SetBool("Move", false); supportAnimator.Play("Idle"); }
+
+            if (supportAnimator != null)
+            {
+                supportAnimator.SetBool("Move", false);
+                supportAnimator.Play("Idle", 0, 0f); // Reset animation state
+            }
             supportingPlayer.LookAt(currentOpponent.transform);
         }
 
-        // --- BALL RESET LOGIC ---
         if (supportPlayerBall != null) supportPlayerBall.SetActive(false);
         if (opponentBall != null) opponentBall.SetActive(true);
 
@@ -272,13 +282,14 @@ public class DefenceChapter3Left : MonoBehaviour
             supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, currentSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
-            if (animationTriggered && distanceToOpponent < 0.5f) break;
+            if (animationTriggered && distanceToOpponent < stealTriggerDistance) break;
             yield return null;
         }
 
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(1f);
         scoreManager.RecordFinalScore();
-        ShowResults(true, "Great Work! Support player stole the ball.");
+        int finalScore = scoreManager.GetTotalScore();
+        ShowResults(true, $"Great Work! Support player stole the ball.\nTotal Score: {finalScore}");
     }
 
     private void StartDecision1()
@@ -429,6 +440,7 @@ public class DefenceChapter3Left : MonoBehaviour
         resultsUI.SetActive(false);
         currentOpponent.SetActive(false);
         supportingPlayer.gameObject.SetActive(false);
+        if (UIPositioner.Instance != null) UIPositioner.Instance.PlaceInFrontOfPlayer();
         VRGameManager.Instance.DeactivateAllChapterContent();
     }
 

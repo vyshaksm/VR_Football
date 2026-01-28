@@ -12250,11 +12250,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalRotation.x
@@ -12262,7 +12262,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalRotation.z
@@ -12274,7 +12274,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -26677,7 +26677,7 @@ MonoBehaviour:
   playerStartPosition: {x: 0, y: 0, z: 0}
   supportingPlayer: {fileID: 1696340970}
   supportMoveSpeed: 1.5
-  stealTriggerDistance: 0.8
+  stealTriggerDistance: 1
   currentOpponent: {fileID: 6271550}
   spawnPosition: {x: 0, y: 0, z: 6}
   approachSpeed: 1.5
@@ -35606,7 +35606,7 @@ MonoBehaviour:
   playerStartPosition: {x: 0, y: 0, z: 0}
   supportingPlayer: {fileID: 876377079}
   supportMoveSpeed: 1.5
-  stealTriggerDistance: 0.8
+  stealTriggerDistance: 1
   currentOpponent: {fileID: 250337293}
   spawnPosition: {x: 0, y: 0, z: 6}
   approachSpeed: 1.5
@@ -36564,12 +36564,12 @@ PrefabInstance:
       objectReference: {fileID: 2063829689}
     - target: {fileID: 2419785539129460842, guid: 1aedcc2de9970f54ba1e0da6b9858274, type: 3}
       propertyPath: chapterContentManagerObject.Array.size
-      value: 5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2419785539129460842, guid: 1aedcc2de9970f54ba1e0da6b9858274, type: 3}
       propertyPath: 'chapterContentManagerObject.Array.data[0]'
       value: 
-      objectReference: {fileID: 858135455}
+      objectReference: {fileID: 785580113}
     - target: {fileID: 2419785539129460842, guid: 1aedcc2de9970f54ba1e0da6b9858274, type: 3}
       propertyPath: 'chapterContentManagerObject.Array.data[1]'
       value: 
@@ -44747,7 +44747,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -4
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalPosition.y
@@ -44755,7 +44755,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -1.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_LocalRotation.w
