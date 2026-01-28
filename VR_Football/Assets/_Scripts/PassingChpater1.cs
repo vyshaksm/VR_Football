@@ -205,6 +205,7 @@ public class PassingChapter1 : MonoBehaviour
 
         if (passer != playerRig.gameObject)
         {
+            // ... (Rotation logic remains identical) ...
             Vector3 targetDir = (receiver.transform.position - passer.transform.position).normalized;
             targetDir.y = 0;
 
@@ -228,6 +229,7 @@ public class PassingChapter1 : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
 
         float elapsed = 0;
+        float gazeOffTargetTimer = 0f; // Track how long the player has looked away
         Vector3 startPos = ball.transform.position;
         Rigidbody rb = ball.GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = true;
@@ -240,8 +242,27 @@ public class PassingChapter1 : MonoBehaviour
             currentPos.y += Mathf.Sin(t * Mathf.PI) * passHeight;
             ball.transform.position = currentPos;
 
-            if (requireGaze && !IsTargetInView(ball.transform) && !IsTargetInView(passer.transform) && !IsTargetInView(receiver.transform))
-                gazeFailed = true;
+            // --- NEW GAZE GRACE PERIOD LOGIC ---
+            if (requireGaze)
+            {
+                // Check if player is NOT looking at the ball, passer, or receiver
+                bool isLookingAtAction = IsTargetInView(ball.transform) || IsTargetInView(passer.transform) || IsTargetInView(receiver.transform);
+
+                if (!isLookingAtAction)
+                {
+                    gazeOffTargetTimer += Time.deltaTime;
+                    // If they haven't looked back within 2 seconds, fail them
+                    if (gazeOffTargetTimer >= 1.0f)
+                    {
+                        gazeFailed = true;
+                    }
+                }
+                else
+                {
+                    // Reset the timer if they look back at the ball
+                    gazeOffTargetTimer = 0f;
+                }
+            }
 
             elapsed += Time.deltaTime;
             yield return null;
