@@ -63,6 +63,7 @@ public class PassingChapter1 : MonoBehaviour
     private bool isInitialized = false;
     private bool gazeFailed = false;
     private GameObject currentPasser;
+    private float timeTakenToDecide = 0f;
 
     void Start() { scoreManager.chapterName = this.chapterName; ResetChapter(); }
 
@@ -170,14 +171,14 @@ public class PassingChapter1 : MonoBehaviour
     {
         // Passes 1 and 2: requireGaze is FALSE so the player can scan the field
         yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, false));
-        if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
+        //if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
         yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, false));
-        if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
+        //if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
         // Pass 3: requireGaze is TRUE. Player must watch the ball coming to them.
         yield return StartCoroutine(PassBallRoutine(teamPlayer2, playerRig.gameObject, true));
-        if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
+        if (gazeFailed) { ShowResults(false, "Failed: You looked away!"); yield break; }
 
         if (footballHighlight != null) footballHighlight.enabled = false;
 
@@ -293,13 +294,15 @@ public class PassingChapter1 : MonoBehaviour
 
             if (OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger))
             {
+                timeTakenToDecide = decisionTimeLimit - timer;
+
                 if (IsLookingAtGoal())
                 {
                     // 2. Submit wrong answer to finalize 0 points
                     scoreManager.SubmitAnswer(false, true);
                     decisionUI.SetActive(false);
                     yield return StartCoroutine(PassBallRoutine(playerRig.gameObject, oppoGoalkeeper, false));
-                    ShowResults(false, "You shot at the goal; the keeper saved it.");
+                    ShowResults(false, "You shot at the keeper instead of passing.");
                     yield break;
                 }
 
@@ -317,14 +320,15 @@ public class PassingChapter1 : MonoBehaviour
                         MoveToTarget mtt = targetGo.GetComponent<MoveToTarget>();
                         mtt.ShootAtGoal(ball, goalTarget, 0.7f, () => {
                             scoreManager.RecordFinalScore();
-                            ShowResults(true, $"GOAL! Great vision and finish.\n\nTotal Score: {scoreManager.GetTotalScore()}");
+                            string msg = $"GOAL!\nDecision Time: {timeTakenToDecide:F2}s\nTotal Score: {scoreManager.GetTotalScore()}";
+                            ShowResults(true,msg);
                         });
                     }
                     else
                     {
                         // 4. Submit wrong answer for passing to wrong person
                         scoreManager.SubmitAnswer(false, true);
-                        ShowResults(false, "FAILED! Passed to a marked teammate.");
+                        ShowResults(false, "FAILED! Wrong teammate choice.");
                     }
                     yield break;
                 }
@@ -334,7 +338,7 @@ public class PassingChapter1 : MonoBehaviour
 
         // 5. Submit failure for Time Out
         scoreManager.SubmitAnswer(false, true);
-        ShowResults(false, "TIME OUT! You were tackled.");
+        ShowResults(false, "TIME OUT!");
     }
 
     void UpdateHighlights()
