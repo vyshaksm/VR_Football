@@ -58,6 +58,12 @@ public class VRGameManager : MonoBehaviour
         }
     }
 
+    public void ClearInputField()
+    {
+        PlayerListManager.Instance?.nameInputField.SetTextWithoutNotify("");
+        KeyboardManager.Instance.HideKeyboard();
+    }
+
     /// <summary>
     /// Handles the application state transition by activating the target panel.
     /// </summary>
