@@ -19,6 +19,7 @@ public class VRGameManager : MonoBehaviour
     public GameObject StartPanel;
     public GameObject ChapterPanel;
     public GameObject ScorePanel;
+    public GameObject infoPanel;
 
     [Header("Chapter Content Management")]
     [Tooltip("Parent GameObject holding ALL individual chapter content managers.")]
@@ -27,6 +28,8 @@ public class VRGameManager : MonoBehaviour
     public TMP_Text playerNameText;
 
     public OVRPlayerController playerController;
+
+    public GameObject topPart;
 
     // VRUIPositioner references have been removed.
 
@@ -56,6 +59,13 @@ public class VRGameManager : MonoBehaviour
         {
             playerNameText.text = $"Welcome, {playerName}!";
         }
+    }
+
+    public void ShowInfoPanel()
+    {
+        bool isActive = infoPanel.activeSelf;
+        infoPanel.SetActive(!isActive);
+        topPart.SetActive(isActive);
     }
 
     public void ClearInputField()
