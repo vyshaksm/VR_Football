@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Video;
 
 public class VRGameManager : MonoBehaviour
 {
@@ -21,6 +22,10 @@ public class VRGameManager : MonoBehaviour
     public GameObject ScorePanel;
     public GameObject infoPanel;
 
+    [Header("Tutorial UI")]
+    public GameObject TutorialPanel;
+    public VideoPlayer tutorialVideoPlayer;
+
     [Header("Chapter Content Management")]
     [Tooltip("Parent GameObject holding ALL individual chapter content managers.")]
     public GameObject chapterContentParent;
@@ -34,6 +39,9 @@ public class VRGameManager : MonoBehaviour
     // VRUIPositioner references have been removed.
 
     private string _saveFilePath;
+
+    private GameObject _pendingChapterObject;
+    private string _pendingChapterName;
 
     void Awake()
     {
@@ -50,6 +58,34 @@ public class VRGameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+        }
+    }
+
+    public void ShowTutorialPanel(VideoClip clip, GameObject chapterObject, string chapterName)
+    {
+        TransitionToPanel(null); // Hide other menus
+        TutorialPanel.SetActive(true);
+
+        _pendingChapterObject = chapterObject;
+        _pendingChapterName = chapterName;
+
+        tutorialVideoPlayer.clip = clip;
+        tutorialVideoPlayer.Play();
+    }
+
+    // Call this from the "START" button inside your Tutorial Panel
+    public void StopTutorial()
+    {
+        if (_pendingChapterObject != null)
+        {
+            // Mark as seen and save
+            CurrentPlayer.MarkTutorialComplete(_pendingChapterName);
+            SavePlayers();
+
+            tutorialVideoPlayer.Stop();
+            TutorialPanel.SetActive(false);
+
+            //LaunchChapterContent(_pendingChapterObject);
         }
     }
 

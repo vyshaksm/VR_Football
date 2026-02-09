@@ -11,6 +11,8 @@ public class PlayerData
     // List of serializable ScoreEntry structs to store chapter name and score
     public List<ScoreEntry> ChapterScores = new List<ScoreEntry>();
 
+    public List<string> CompletedTutorials = new List<string>();
+
     // Nested class to make the key-value pair serializable
     [System.Serializable]
     public class ScoreEntry
@@ -47,6 +49,19 @@ public class PlayerData
         else
         {
             ChapterScores.Add(new ScoreEntry { ChapterName = chapterName, Score = score });
+        }
+    }
+
+    public bool HasCompletedTutorial(string chapterName)
+    {
+        return CompletedTutorials.Contains(chapterName);
+    }
+
+    public void MarkTutorialComplete(string chapterName)
+    {
+        if (!CompletedTutorials.Contains(chapterName))
+        {
+            CompletedTutorials.Add(chapterName);
         }
     }
 }

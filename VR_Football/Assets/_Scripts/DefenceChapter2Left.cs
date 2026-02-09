@@ -121,6 +121,7 @@ public class DefenceChapter2Left : MonoBehaviour
         SetupOpponent();
         StartCoroutine(ApproachRoutine(stage1StopDistance, StartDecision1));
         VRRecenter.Instance.Recenter(playerStartPosition);
+        VRGameManager.Instance.StopTutorial();
     }
 
     private void SetupOpponent()

@@ -139,6 +139,7 @@ public class DefenceChapter3Right : MonoBehaviour
         SetUIVisibility(null);
         SetupOpponent();
         StartCoroutine(InitialApproachWithSupport());
+        VRGameManager.Instance.StopTutorial();
     }
 
     private void SetupOpponent()

@@ -49,7 +49,7 @@ public class ScorePanelManager : MonoBehaviour
             // 3. Display the current player's name
             if (playerNameDisplay != null)
             {
-                playerNameDisplay.text = $"Scores for: {player.Name}";
+                playerNameDisplay.text = $"{player.Name}";
             }
         }
 

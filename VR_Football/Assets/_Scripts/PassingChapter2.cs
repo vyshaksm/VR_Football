@@ -131,6 +131,7 @@ public class PassingChapter2 : MonoBehaviour
         currentState = ChapterState.PassingSequence;
         StartCoroutine(GlobalBallTrackingRoutine());
         StartCoroutine(ExecutePassingSequence());
+        VRGameManager.Instance.StopTutorial();
     }
 
     IEnumerator ExecutePassingSequence()
