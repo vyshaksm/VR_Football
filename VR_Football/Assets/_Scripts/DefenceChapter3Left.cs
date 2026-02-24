@@ -218,6 +218,8 @@ public class DefenceChapter3Left : MonoBehaviour
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
 
+            supportingPlayer.SetParent(playerRig); // Parent to player for consistent relative movement
+
             supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, rightOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
 
@@ -257,6 +259,7 @@ public class DefenceChapter3Left : MonoBehaviour
     IEnumerator SupportStealRoutine()
     {
         bool animationTriggered = false;
+        supportingPlayer.SetParent(null);
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
         while (Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position) > 0.4f)
@@ -352,13 +355,30 @@ public class DefenceChapter3Left : MonoBehaviour
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
+        if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
+        {
+            opponentAnimator.SetTrigger(dribbleAnimationTrigger);
+        }
+        Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
         while (holdTimer < holdTimeRequired)
         {
             float dist = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
-            if (dist >= 1.0f && dist <= 3.0f) holdTimer += holdCheckInterval;
-            else { ShowResults(false, "Out of position!"); yield break; }
+            if (dist >= 1.0f && dist <= 3.0f) 
+            { 
+                holdTimer += holdCheckInterval;
+               
+            }
+            else 
+            { 
+                ShowResults(false, "Out of position!");
+                StopDribblingAndReset();
+                StopCoroutine(movementCoroutine);
+                yield break;
+            }
             yield return new WaitForSeconds(holdCheckInterval);
         }
+        StopDribblingAndReset();
+        StopCoroutine(movementCoroutine);
         StartCoroutine(SupportStealRoutine());
     }
 
@@ -454,5 +474,42 @@ public class DefenceChapter3Left : MonoBehaviour
             img.color = Color.white; yield return new WaitForSeconds(0.12f);
         }
         cb?.Invoke();
+    }
+
+    [Header("Natural Dribble Settings")]
+    public float maxLateralDistance = 2.0f;
+    public float dribbleMoveSpeed = 2.0f; // Higher speed for "darting" feel
+    private Vector3 currentTargetPos;
+    private Vector3 holdStartPosition;
+    public string dribbleAnimationTrigger = "Dribble";
+
+    IEnumerator DribbleMovementLogic()
+    {
+        while (true) // Runs until the parent Coroutine stops it
+        {
+            // Pick a random side (Left or Right)
+            float randomSide = UnityEngine.Random.Range(-maxLateralDistance, maxLateralDistance);
+            currentTargetPos = holdStartPosition + (currentOpponent.transform.right * randomSide);
+
+            // Move to the target
+            while (Vector3.Distance(currentOpponent.transform.position, currentTargetPos) > 0.05f)
+            {
+                currentOpponent.transform.position = Vector3.MoveTowards(
+                    currentOpponent.transform.position,
+                    currentTargetPos,
+                    dribbleMoveSpeed * Time.deltaTime
+                );
+                yield return null; // Move every frame
+            }
+
+            // Natural pause at the "cut" to fake out the defender
+            yield return new WaitForSeconds(UnityEngine.Random.Range(0.2f, 0.5f));
+        }
+    }
+
+    private void StopDribblingAndReset()
+    {
+        currentOpponent.transform.position = holdStartPosition; //
+        if (opponentAnimator != null) opponentAnimator.Play("Idle"); //
     }
 }

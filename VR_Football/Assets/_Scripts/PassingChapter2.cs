@@ -49,6 +49,10 @@ public class PassingChapter2 : MonoBehaviour
     public string chapterName = "Chapter 2: Tactical Sequence";
     public Vector3 playerStartPosition = Vector3.zero;
 
+    [Header("Proximity Settings")]
+    public float defenderProximityThreshold = 1.5f; // Distance in meters
+    private bool isProximityFailed = false;
+
     private ChapterState currentState = ChapterState.WaitingToStart;
     private Dictionary<GameObject, (Vector3 pos, Quaternion rot)> startTransforms = new Dictionary<GameObject, (Vector3, Quaternion)>();
     private bool gazeFailed = false;
@@ -134,6 +138,21 @@ public class PassingChapter2 : MonoBehaviour
         VRGameManager.Instance.StopTutorial();
     }
 
+    private bool IsTooCloseToOpponent()
+    {
+        if (playerRig == null) return false;
+
+        // Calculate the distance on the XZ plane (ignoring height) 
+        // between the current position and the fixed playerStartPosition
+        float distanceMoved = Vector3.Distance(
+            new Vector3(playerRig.position.x, 0, playerRig.position.z),
+            new Vector3(playerStartPosition.x, 0, playerStartPosition.z)
+        );
+
+        // If the player moves further than the threshold (e.g., 1.5m), return true
+        return distanceMoved > defenderProximityThreshold;
+    }
+
     IEnumerator ExecutePassingSequence()
     {
         yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, false));
@@ -146,7 +165,19 @@ public class PassingChapter2 : MonoBehaviour
         TriggerTeamMove(1);
         currentState = ChapterState.WaitingForTurn;
         float startY = playerCamera.eulerAngles.y;
-        while (Mathf.Abs(Mathf.DeltaAngle(startY, playerCamera.eulerAngles.y)) < 80f) yield return null;
+       // while (Mathf.Abs(Mathf.DeltaAngle(startY, playerCamera.eulerAngles.y)) < 80f) yield return null;
+
+        while (Mathf.Abs(Mathf.DeltaAngle(startY, playerCamera.eulerAngles.y)) < 80f)
+        {
+            // PROXIMITY CHECK while turning
+            if (IsTooCloseToOpponent())
+            {
+                ShowResults("FAILED! Too close to defender");
+                StopAllCoroutines();
+                yield break;
+            }
+            yield return null;
+        }
 
         yield return StartCoroutine(DecisionPhaseRoutine());
     }
@@ -162,6 +193,14 @@ public class PassingChapter2 : MonoBehaviour
 
         while (timer > 0)
         {
+            if (IsTooCloseToOpponent())
+            {
+                scoreManager.SubmitAnswer(false, true);
+                ShowResults("FAILED! Too close to defender");
+                StopAllCoroutines();
+                yield break;
+            }
+
             timer -= Time.deltaTime;
             timerText.text = timer.ToString("F1");
             timeBar.fillAmount = timer / decisionTimeLimit;
@@ -295,6 +334,14 @@ public class PassingChapter2 : MonoBehaviour
 
         while (elapsed < passDuration)
         {
+            if (IsTooCloseToOpponent())
+            {
+                // We set a flag or trigger results immediately
+                ShowResults("FAILED! Too close to defender");
+                StopAllCoroutines(); // Stop the sequence immediately
+                yield break;
+            }
+
             float t = Mathf.SmoothStep(0, 1, elapsed / passDuration);
             Vector3 currentTarget = receiver.transform.position + (Vector3.up * ballFloorOffset);
             Vector3 currentPos = Vector3.Lerp(startPos, currentTarget, t);

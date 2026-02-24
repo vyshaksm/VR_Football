@@ -61,9 +61,13 @@ public class DefenceChapter1 : MonoBehaviour
     public float holdCheckInterval = 0.1f;
     public float[] angleOffsets;
 
+    public Transform stealTarget;
+
     private Animator opponentAnimator;
     private string lastWrongAnimationTrigger = "";
     private ChapterState currentState = ChapterState.WaitingToStart;
+
+    public string dribbleAnimationTrigger = "Dribble"; // Ensure this matches your Animator parameter
 
     public enum ChapterState { WaitingToStart, Approaching, Decision1, Decision2, Holding, LateralMove, Complete }
 
@@ -229,22 +233,42 @@ public class DefenceChapter1 : MonoBehaviour
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
-        float minRadius = Mathf.Min(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
-        float maxRadius = Mathf.Max(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
+        holdStartPosition = currentOpponent.transform.position;
 
+        // 1. Trigger the Dribbling Animation
+        if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
+        {
+            opponentAnimator.SetTrigger(dribbleAnimationTrigger);
+        }
+        Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
+
+        // 2. Monitoring Loop
         while (holdTimer < holdTimeRequired)
         {
+            // Distance check between Player and the moving Opponent
             float playerDistance = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
+            float minRadius = Mathf.Min(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
+            float maxRadius = Mathf.Max(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
+
             if (playerDistance >= minRadius && playerDistance <= maxRadius)
+            {
                 holdTimer += holdCheckInterval;
+            }
             else
             {
+                // Exit early if player fails
+                StopDribblingAndReset();
+                StopCoroutine(movementCoroutine);
                 scoreManager.RecordFinalScore();
                 ShowResults(false, "Out of position!");
                 yield break;
             }
             yield return new WaitForSeconds(holdCheckInterval);
         }
+
+        // 3. Success - Stop movement before the next sequence
+        StopDribblingAndReset();
+        StopCoroutine(movementCoroutine);
 
         // --- SUPPORT STEAL SEQUENCE ---
         if (supportPlayer != null)
@@ -269,6 +293,28 @@ public class DefenceChapter1 : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
             if (opponentBall != null) opponentBall.SetActive(false);
             if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+            if (stealTarget != null)
+            {
+                // Trigger the Run animation (Ensure "IsRunning" or similar matches your Animator param)
+                if (supportAnimator != null) supportAnimator.SetBool("Move", true);
+
+                while (Vector3.Distance(supportPlayer.transform.position, stealTarget.position) > 0.1f)
+                {
+                    supportPlayer.transform.position = Vector3.MoveTowards(
+                        supportPlayer.transform.position,
+                        stealTarget.position,
+                        supportApproachSpeed * Time.deltaTime
+                    );
+
+                    // Smoothly rotate towards the target
+                    supportPlayer.transform.LookAt(stealTarget.position);
+
+                    yield return null;
+                }
+
+                // Stop running once reached
+                if (supportAnimator != null) supportAnimator.SetBool("Move", false);
+            }
             yield return new WaitForSeconds(1.0f);
         }
 
@@ -363,5 +409,42 @@ public class DefenceChapter1 : MonoBehaviour
         VRRecenter.Instance.Recenter(Vector3.zero);
         if (UIPositioner.Instance != null) UIPositioner.Instance.PlaceInFrontOfPlayer();
         VRGameManager.Instance.DeactivateAllChapterContent();
+    }
+
+
+    [Header("Natural Dribble Settings")]
+    public float maxLateralDistance = 2.0f;
+    public float dribbleMoveSpeed = 2.0f; // Higher speed for "darting" feel
+    private Vector3 currentTargetPos;
+    private Vector3 holdStartPosition;
+
+    IEnumerator DribbleMovementLogic()
+    {
+        while (true) // Runs until the parent Coroutine stops it
+        {
+            // Pick a random side (Left or Right)
+            float randomSide = UnityEngine.Random.Range(-maxLateralDistance, maxLateralDistance);
+            currentTargetPos = holdStartPosition + (currentOpponent.transform.right * randomSide);
+            //currentOpponent.transform.rotation = Quaternion.identity;
+            // Move to the target
+            while (Vector3.Distance(currentOpponent.transform.position, currentTargetPos) > 0.05f)
+            {
+                currentOpponent.transform.position = Vector3.MoveTowards(
+                    currentOpponent.transform.position,
+                    currentTargetPos,
+                    dribbleMoveSpeed * Time.deltaTime
+                );
+                yield return null; // Move every frame
+            }
+
+            // Natural pause at the "cut" to fake out the defender
+            yield return new WaitForSeconds(UnityEngine.Random.Range(0.2f, 0.5f));
+        }
+    }
+
+    private void StopDribblingAndReset()
+    {
+        currentOpponent.transform.position = holdStartPosition; //
+        if (opponentAnimator != null) opponentAnimator.Play("Idle"); //
     }
 }

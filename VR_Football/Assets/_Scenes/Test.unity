@@ -736,6 +736,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5d7a399d191f02143bba6bb203f0a6aa, type: 2}
     - target: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_Name
       value: Oppo Chap 3 Left
@@ -12362,6 +12366,7 @@ MonoBehaviour:
   resultText: {fileID: 1746660707}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!4 &220809649
 Transform:
   m_ObjectHideFlags: 0
@@ -13771,6 +13776,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5d7a399d191f02143bba6bb203f0a6aa, type: 2}
     - target: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_Name
       value: Oppo Chap 2 Right
@@ -13788,6 +13797,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       insertIndex: 2
       addedObject: {fileID: 690973759}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      insertIndex: 4
+      addedObject: {fileID: 1973282780}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       insertIndex: -1
@@ -14366,6 +14378,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5d7a399d191f02143bba6bb203f0a6aa, type: 2}
     - target: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_Name
       value: Oppo Chap 3 Right
@@ -17151,6 +17167,7 @@ MonoBehaviour:
   resultText: {fileID: 242711503}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!1001 &309086130
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23713,7 +23730,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.035
+      value: 0.034999996
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalScale.z
@@ -23725,7 +23742,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.0029999614
+      value: -0.0030004883
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalPosition.z
@@ -23733,11 +23750,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0
+      value: -0.00000002769063
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: -0.000000018532463
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalRotation.y
@@ -23745,7 +23762,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: -0.000000029802322
       objectReference: {fileID: 0}
     - target: {fileID: 8695398313233651535, guid: d8937508f1d2ee34e86c072a060c02ac, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -24893,7 +24910,7 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.5
+  reducedSpeedMultiplier: 0.75
   playerStartPosition: {x: -10, y: 0, z: 0}
   currentOpponent: {fileID: 240304155}
   spawnPosition: {x: -10, y: 0, z: 7}
@@ -24906,7 +24923,7 @@ MonoBehaviour:
   stealDistance: 0.8
   rightAngleOffset: -225
   lateralMoveDistance: 1
-  reactionTimeLimit: 1
+  reactionTimeLimit: 2
   chapterStartUI: {fileID: 1618606521}
   decisionUI1: {fileID: 1389864879}
   decisionUI2: {fileID: 334039306}
@@ -24928,6 +24945,10 @@ MonoBehaviour:
   circle1: {fileID: 1619472809}
   circle2: {fileID: 690973758}
   holdCheckInterval: 0.1
+  stealTarget: {fileID: 1973282780}
+  maxLateralDistance: 2
+  dribbleMoveSpeed: 1.5
+  dribbleAnimationTrigger: Dribble
 --- !u!1 &478748267
 GameObject:
   m_ObjectHideFlags: 0
@@ -29744,7 +29765,7 @@ MonoBehaviour:
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
   rightOffsetPoint: {fileID: 1748893204770924512}
-  reducedSpeedMultiplier: 0.5
+  reducedSpeedMultiplier: 0.75
   playerStartPosition: {x: 0, y: 0, z: 0}
   supportingPlayer: {fileID: 1696340970}
   supportMoveSpeed: 1.5
@@ -29753,7 +29774,7 @@ MonoBehaviour:
   spawnPosition: {x: 0, y: 0, z: 6}
   approachSpeed: 1.5
   leftAngleOffset: 225
-  reactionTimeLimit: 1
+  reactionTimeLimit: 2
   chapterStartUI: {fileID: 851269945}
   decisionUI1: {fileID: 1418972173}
   decisionUI2: {fileID: 450323735}
@@ -29772,6 +29793,9 @@ MonoBehaviour:
   holdCheckInterval: 0.1
   supportPlayerBall: {fileID: 62433833}
   opponentBall: {fileID: 901843502}
+  maxLateralDistance: 2
+  dribbleMoveSpeed: 1.5
+  dribbleAnimationTrigger: Dribble
 --- !u!1 &573081801 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
@@ -36008,6 +36032,7 @@ MonoBehaviour:
   resultText: {fileID: 2073266785}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!1 &706983987
 GameObject:
   m_ObjectHideFlags: 0
@@ -40585,7 +40610,7 @@ MonoBehaviour:
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
   leftOffsetPoint: {fileID: 936182659}
-  reducedSpeedMultiplier: 0.5
+  reducedSpeedMultiplier: 0.75
   playerStartPosition: {x: 0, y: 0, z: 0}
   supportingPlayer: {fileID: 876377079}
   supportMoveSpeed: 1.5
@@ -40594,7 +40619,7 @@ MonoBehaviour:
   spawnPosition: {x: 0, y: 0, z: 6}
   approachSpeed: 1.5
   rightAngleOffset: -225
-  reactionTimeLimit: 1
+  reactionTimeLimit: 2
   chapterStartUI: {fileID: 1774795274}
   decisionUI1: {fileID: 1449849495}
   decisionUI2: {fileID: 1752206119}
@@ -40613,6 +40638,9 @@ MonoBehaviour:
   holdCheckInterval: 0.1
   supportPlayerBall: {fileID: 1370768264}
   opponentBall: {fileID: 1110851068}
+  maxLateralDistance: 2
+  dribbleMoveSpeed: 1.5
+  dribbleAnimationTrigger: Dribble
 --- !u!1 &789144746
 GameObject:
   m_ObjectHideFlags: 0
@@ -42699,6 +42727,10 @@ PrefabInstance:
     - target: {fileID: 939711527501126551, guid: cf5e00f95bbc102419b456b1674f47f7, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -20
+      objectReference: {fileID: 0}
+    - target: {fileID: 953230162857791930, guid: cf5e00f95bbc102419b456b1674f47f7, type: 3}
+      propertyPath: m_IsTrigger
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 956232446348199060, guid: cf5e00f95bbc102419b456b1674f47f7, type: 3}
       propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
@@ -45852,7 +45884,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 112
@@ -45874,7 +45906,7 @@ CapsuleCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 2
   m_Radius: 0.1324295
   m_Height: 1.3811162
@@ -48987,7 +49019,7 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.5
+  reducedSpeedMultiplier: 0.75
   playerStartPosition: {x: 0, y: 0, z: 0}
   currentOpponent: {fileID: 1827957814}
   spawnPosition: {x: 0, y: 0, z: 7}
@@ -49022,6 +49054,10 @@ MonoBehaviour:
   angleOffsets:
   - 225
   - -225
+  stealTarget: {fileID: 1182697052}
+  dribbleAnimationTrigger: Dribble
+  maxLateralDistance: 2
+  dribbleMoveSpeed: 1.5
 --- !u!1 &861413495
 GameObject:
   m_ObjectHideFlags: 0
@@ -56958,6 +56994,7 @@ MonoBehaviour:
   resultText: {fileID: 1636111254}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!1 &1032923495
 GameObject:
   m_ObjectHideFlags: 0
@@ -62986,6 +63023,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7647754827217674245, guid: 08283bbba34a80d4499cefd7197dd2f0, type: 3}
   m_PrefabInstance: {fileID: 1181288620}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1182697051
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1182697052}
+  m_Layer: 0
+  m_Name: Steal Target
+  m_TagString: Untagged
+  m_Icon: {fileID: 5132851093641282708, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1182697052
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1182697051}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.28, y: 0, z: -2.31}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1827957813}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1183948428
 GameObject:
   m_ObjectHideFlags: 0
@@ -72829,6 +72897,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5d7a399d191f02143bba6bb203f0a6aa, type: 2}
     - target: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_Name
       value: Oppo Chap 2 Left
@@ -72846,6 +72918,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       insertIndex: 2
       addedObject: {fileID: 1248977326}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      insertIndex: 4
+      addedObject: {fileID: 1832155236}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       insertIndex: -1
@@ -94638,6 +94713,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2933139716659438605, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5d7a399d191f02143bba6bb203f0a6aa, type: 2}
     - target: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       propertyPath: m_Name
       value: Oppo Chap 1
@@ -94650,11 +94729,14 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
-      insertIndex: 1
+      insertIndex: 2
       addedObject: {fileID: 2106357761}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
-      insertIndex: 2
+      insertIndex: 3
       addedObject: {fileID: 459684851}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 26e43a69fa5988948828a25420c85327, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1182697052}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 26e43a69fa5988948828a25420c85327, type: 3}
       insertIndex: -1
@@ -94748,6 +94830,37 @@ CapsuleCollider:
   m_Height: 1.3811162
   m_Direction: 1
   m_Center: {x: -0.0051588565, y: 0.719344, z: -0.011607647}
+--- !u!1 &1832155235
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1832155236}
+  m_Layer: 0
+  m_Name: Steal Target
+  m_TagString: Untagged
+  m_Icon: {fileID: 5132851093641282708, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1832155236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1832155235}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 3.11, y: 0, z: -2.31}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1379639803}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1832542313
 GameObject:
   m_ObjectHideFlags: 0
@@ -95180,6 +95293,7 @@ MonoBehaviour:
   resultText: {fileID: 1228070745}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!1001 &1847007573
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -102624,6 +102738,7 @@ MonoBehaviour:
   resultText: {fileID: 1390958435}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
+  defenderProximityThreshold: 1.5
 --- !u!1 &1967450120
 GameObject:
   m_ObjectHideFlags: 0
@@ -102839,6 +102954,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1876044863831835749, guid: 77c147969067ec84cb76b242d1228044, type: 3}
   m_PrefabInstance: {fileID: 1972934770}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1973282779
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1973282780}
+  m_Layer: 0
+  m_Name: Steal Target
+  m_TagString: Untagged
+  m_Icon: {fileID: 5132851093641282708, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1973282780
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1973282779}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.54, y: 0, z: -3.54}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 240304154}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1975115661
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -111002,7 +111148,7 @@ MonoBehaviour:
   scoreManager: {fileID: 172229406}
   playerRig: {fileID: 1164583662}
   playerController: {fileID: 1164583663}
-  reducedSpeedMultiplier: 0.5
+  reducedSpeedMultiplier: 0.75
   playerStartPosition: {x: 10, y: 0, z: 0}
   currentOpponent: {fileID: 1379639804}
   spawnPosition: {x: 10, y: 0, z: 7}
@@ -111015,7 +111161,7 @@ MonoBehaviour:
   stealDistance: 0.8
   leftAngleOffset: 225
   lateralMoveDistance: 1
-  reactionTimeLimit: 1
+  reactionTimeLimit: 2
   chapterStartUI: {fileID: 1327342486}
   decisionUI1: {fileID: 671989709}
   decisionUI2: {fileID: 123831367}
@@ -111037,6 +111183,10 @@ MonoBehaviour:
   circle1: {fileID: 191411003}
   circle2: {fileID: 1248977325}
   holdCheckInterval: 0.1
+  stealTarget: {fileID: 1832155236}
+  maxLateralDistance: 2
+  dribbleMoveSpeed: 1.5
+  dribbleAnimationTrigger: Dribble
 --- !u!1 &2065008874
 GameObject:
   m_ObjectHideFlags: 0
@@ -113205,7 +113355,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.019500017
+      value: 0.019499471
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalPosition.z
@@ -113213,11 +113363,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0
+      value: -0.00000002769063
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: -0.000000018532463
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalRotation.y
@@ -113225,7 +113375,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: -0.000000029802322
       objectReference: {fileID: 0}
     - target: {fileID: 5447718549761015810, guid: 5c49cfaa82998a7408b9ceedda4a78fe, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
