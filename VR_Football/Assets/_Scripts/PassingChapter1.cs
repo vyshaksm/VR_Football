@@ -61,6 +61,8 @@ public class PassingChapter1 : MonoBehaviour
     public float defenderProximityThreshold = 1.5f; // Distance in meters
     private bool isProximityFailed = false;
 
+    public GameObject ballReciever;
+
     private ChapterState currentState = ChapterState.WaitingToStart;
     private Dictionary<GameObject, Vector3> startPositions = new Dictionary<GameObject, Vector3>();
     private Dictionary<GameObject, Quaternion> startRotations = new Dictionary<GameObject, Quaternion>();
@@ -198,7 +200,7 @@ public class PassingChapter1 : MonoBehaviour
         //if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
         // Pass 3: requireGaze is TRUE. Player must watch the ball coming to them.
-        yield return StartCoroutine(PassBallRoutine(teamPlayer2, playerRig.gameObject, true));
+        yield return StartCoroutine(PassBallRoutine(teamPlayer2, ballReciever, true)); ;
         if (gazeFailed) { ShowResults(false, "Failed: You looked away!"); yield break; }
 
         if (footballHighlight != null) footballHighlight.enabled = false;

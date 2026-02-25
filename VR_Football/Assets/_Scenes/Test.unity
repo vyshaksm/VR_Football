@@ -2019,6 +2019,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1582918257}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &33137380
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 33137381}
+  m_Layer: 6
+  m_Name: Ball Reciever
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &33137381
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 33137380}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.874, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1164583662}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &35773657
 GameObject:
   m_ObjectHideFlags: 0
@@ -12355,7 +12386,7 @@ MonoBehaviour:
   - {fileID: 731892513}
   rotationSpeed: 5
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -12369,7 +12400,8 @@ MonoBehaviour:
   resultText: {fileID: 1746660707}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!4 &220809649
 Transform:
   m_ObjectHideFlags: 0
@@ -17161,7 +17193,7 @@ MonoBehaviour:
   - {fileID: 963173185}
   rotationSpeed: 400
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -17173,7 +17205,8 @@ MonoBehaviour:
   resultText: {fileID: 242711503}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!1001 &309086130
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -36027,7 +36060,7 @@ MonoBehaviour:
   - {fileID: 672178850}
   rotationSpeed: 400
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -36039,7 +36072,8 @@ MonoBehaviour:
   resultText: {fileID: 2073266785}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!1 &706983987
 GameObject:
   m_ObjectHideFlags: 0
@@ -57050,7 +57084,7 @@ MonoBehaviour:
   - {fileID: 869435843}
   rotationSpeed: 5
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -57064,7 +57098,8 @@ MonoBehaviour:
   resultText: {fileID: 1636111254}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!1 &1032923495
 GameObject:
   m_ObjectHideFlags: 0
@@ -62098,6 +62133,7 @@ Transform:
   - {fileID: 422189421}
   - {fileID: 1748893204770924512}
   - {fileID: 936182659}
+  - {fileID: 33137381}
   - {fileID: 1035201519}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -95413,7 +95449,7 @@ MonoBehaviour:
   - {fileID: 1902526876}
   rotationSpeed: 5
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -95427,7 +95463,8 @@ MonoBehaviour:
   resultText: {fileID: 1228070745}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!1001 &1847007573
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -102885,7 +102922,7 @@ MonoBehaviour:
   - {fileID: 499325634}
   rotationSpeed: 5
   passHeight: 0.3
-  passDuration: 3
+  passDuration: 2
   ballFloorOffset: 0.15
   decisionUI: {fileID: 120794379}
   timerText: {fileID: 1913364060}
@@ -102899,7 +102936,8 @@ MonoBehaviour:
   resultText: {fileID: 1390958435}
   chapterName: Passing Stage
   playerStartPosition: {x: 0, y: 0, z: 12}
-  defenderProximityThreshold: 1.5
+  defenderProximityThreshold: 2
+  ballReciever: {fileID: 33137380}
 --- !u!1 &1967450120
 GameObject:
   m_ObjectHideFlags: 0
