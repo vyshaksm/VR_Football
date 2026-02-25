@@ -64,6 +64,7 @@ public class DefenceChapter3Right : MonoBehaviour
 
     public GameObject supportPlayerBall;    // Ball attached to support player (disabled by default)
     public GameObject opponentBall;         // Ball attached to the opponent (enabled by default)
+    public Transform stealTarget;           // Target position for support player to run to after stealing
 
     void Awake()
     {
@@ -268,40 +269,101 @@ public class DefenceChapter3Right : MonoBehaviour
         StartDecision2();
     }
 
+    //IEnumerator SupportStealRoutine()
+    //{
+    //    bool animationTriggered = false;
+    //    supportingPlayer.SetParent(null); // Detach from any parent to move independently
+    //    if (supportAnimator != null) supportAnimator.SetBool("Move", true);
+
+    //    while (Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position) > 0.4f)
+    //    {
+    //        float distanceToOpponent = Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position);
+
+    //        // Trigger steal when within distance
+    //        if (!animationTriggered && distanceToOpponent <= stealTriggerDistance)
+    //        {
+    //            if (supportAnimator != null)
+    //            {
+    //                supportAnimator.SetBool("Move", false);
+    //                supportAnimator.SetTrigger("Steal");
+    //            }
+
+    //            // --- BALL SWAP LOGIC ---
+    //            if (opponentBall != null) opponentBall.SetActive(false);
+    //            if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+
+    //            animationTriggered = true;
+    //        }
+
+    //        float currentSpeed = animationTriggered ? approachSpeed : supportMoveSpeed;
+    //        supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, currentSpeed * Time.deltaTime);
+    //        supportingPlayer.LookAt(currentOpponent.transform);
+
+    //        if (animationTriggered && distanceToOpponent < stealTriggerDistance) break;
+    //        yield return null;
+    //    }
+
+    //    yield return new WaitForSeconds(1f);
+    //    scoreManager.RecordFinalScore();
+    //    int finalScore = scoreManager.GetTotalScore();
+    //    ShowResults(true, $"Great Work! Support player stole the ball.\nTotal Score: {finalScore}");
+    //}
+
     IEnumerator SupportStealRoutine()
     {
-        bool animationTriggered = false;
-        supportingPlayer.SetParent(null); // Detach from any parent to move independently
+        bool ballStolen = false;
+        supportingPlayer.SetParent(null);
+
+        // Start initial approach animation
         if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
+        // --- PHASE 1: Move to Opponent to Steal Ball ---
         while (Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position) > 0.4f)
         {
             float distanceToOpponent = Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position);
 
-            // Trigger steal when within distance
-            if (!animationTriggered && distanceToOpponent <= stealTriggerDistance)
+            // Trigger ball swap when within range
+            if (!ballStolen && distanceToOpponent <= stealTriggerDistance)
             {
-                if (supportAnimator != null)
-                {
-                    supportAnimator.SetBool("Move", false);
-                    supportAnimator.SetTrigger("Steal");
-                }
-
                 // --- BALL SWAP LOGIC ---
                 if (opponentBall != null) opponentBall.SetActive(false);
-                if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+                if (supportPlayerBall != null) { supportPlayerBall.SetActive(true); supportAnimator.SetBool("Move", false); }
 
-                animationTriggered = true;
+                ballStolen = true;
+                // Break this loop immediately once ball is taken to start moving to target
+                break;
             }
 
-            float currentSpeed = animationTriggered ? approachSpeed : supportMoveSpeed;
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, currentSpeed * Time.deltaTime);
+            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, supportMoveSpeed * Time.deltaTime);
             supportingPlayer.LookAt(currentOpponent.transform);
-
-            if (animationTriggered && distanceToOpponent < stealTriggerDistance) break;
             yield return null;
         }
 
+        // --- PHASE 2: Move to Steal Target ---
+        if (stealTarget != null)
+        {
+            // Update animation to your Running variable (ensure this matches your Animator parameter)
+            if (supportAnimator != null) supportAnimator.SetBool("Run", true);
+
+            while (Vector3.Distance(supportingPlayer.position, stealTarget.position) > 0.1f)
+            {
+                supportingPlayer.position = Vector3.MoveTowards(
+                    supportingPlayer.position,
+                    stealTarget.position,
+                    approachSpeed * Time.deltaTime // Using approachSpeed for the run to target
+                );
+
+                // Look toward the final destination
+                supportingPlayer.LookAt(stealTarget.position);
+
+                yield return null;
+            }
+
+            // Stop movement animation once reached
+            if (supportAnimator != null) supportAnimator.SetBool("Run", false);
+        }
+
+        // Finalize Sequence
         yield return new WaitForSeconds(1f);
         scoreManager.RecordFinalScore();
         int finalScore = scoreManager.GetTotalScore();
@@ -405,6 +467,7 @@ public class DefenceChapter3Right : MonoBehaviour
             yield return new WaitForSeconds(holdCheckInterval);
         }
         StopDribblingAndReset();
+        supportingPlayer.SetParent(null);
         StopCoroutine(movementCoroutine);
         StartCoroutine(SupportStealRoutine());
     }

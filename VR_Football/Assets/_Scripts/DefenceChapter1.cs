@@ -296,7 +296,7 @@ public class DefenceChapter1 : MonoBehaviour
             if (stealTarget != null)
             {
                 // Trigger the Run animation (Ensure "IsRunning" or similar matches your Animator param)
-                if (supportAnimator != null) supportAnimator.SetBool("Move", true);
+                if (supportAnimator != null) supportAnimator.SetBool("Run", true);
 
                 while (Vector3.Distance(supportPlayer.transform.position, stealTarget.position) > 0.1f)
                 {
@@ -313,7 +313,7 @@ public class DefenceChapter1 : MonoBehaviour
                 }
 
                 // Stop running once reached
-                if (supportAnimator != null) supportAnimator.SetBool("Move", false);
+                if (supportAnimator != null) supportAnimator.SetBool("Run", false);
             }
             yield return new WaitForSeconds(1.0f);
         }
