@@ -21,10 +21,13 @@ public class VRGameManager : MonoBehaviour
     public GameObject ChapterPanel;
     public GameObject ScorePanel;
     public GameObject infoPanel;
+    public GameObject tutorialPanel;
 
     [Header("Tutorial UI")]
     public GameObject TutorialPanel;
     public VideoPlayer tutorialVideoPlayer;
+
+    private bool isLargeTutorial = false;
 
     [Header("Chapter Content Management")]
     [Tooltip("Parent GameObject holding ALL individual chapter content managers.")]
@@ -58,6 +61,33 @@ public class VRGameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+        }
+    }
+
+    public void TutorialEnlarger()
+    {
+        isLargeTutorial = !isLargeTutorial;
+
+        // Get the RectTransform component
+        RectTransform rect = tutorialPanel.GetComponent<RectTransform>();
+
+        if (isLargeTutorial)
+        {
+            // Enlarge: Size * 2, Y position to 0
+            rect.localScale = Vector3.one * 2f;
+
+            Vector2 pos = rect.anchoredPosition;
+            pos.y = 0f;
+            rect.anchoredPosition = pos;
+        }
+        else
+        {
+            // Shrink: Size back to 1 (divide current size by 2), Y position to 210
+            rect.localScale = Vector3.one;
+
+            Vector2 pos = rect.anchoredPosition;
+            pos.y = -210f;
+            rect.anchoredPosition = pos;
         }
     }
 

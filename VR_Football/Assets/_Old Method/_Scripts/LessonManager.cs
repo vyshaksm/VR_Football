@@ -95,8 +95,8 @@ public class LessonManager : MonoBehaviour
             timerUI.StartTimer(exercise.timeLimit, OnTimeUp);
         }
 
-        if (currentExercise.questionVoiceClip != null)
-            AudioManager.Instance?.PlayVoice(currentExercise.questionVoiceClip);
+        //if (currentExercise.questionVoiceClip != null)
+        //    AudioManager.Instance?.PlayVoice(currentExercise.questionVoiceClip);
     }
 
     public void OnOptionSelected(int selectedIndex) => HandleAnswer(selectedIndex);
@@ -168,9 +168,9 @@ public class LessonManager : MonoBehaviour
         else
             StartCoroutine(FallbackPlayThenNext(correct, selectedIndex, isLastExercise));
 
-        if (isTimeUp) AudioManager.Instance?.PlayTimeUpVoice();
-        else if (correct) AudioManager.Instance?.PlayCorrectVoice();
-        else AudioManager.Instance?.PlayWrongVoice();
+        //if (isTimeUp) AudioManager.Instance?.PlayTimeUpVoice();
+        //else if (correct) AudioManager.Instance?.PlayCorrectVoice();
+        //else AudioManager.Instance?.PlayWrongVoice();
     }
 
     void DisableAllOptions()
