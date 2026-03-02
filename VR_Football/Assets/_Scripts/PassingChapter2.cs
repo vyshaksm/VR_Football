@@ -132,6 +132,7 @@ public class PassingChapter2 : MonoBehaviour
 
     public void StartChapter()
     {
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.tryNotToBeClose);
         SetUIVisibility(null);
         if (footballHighlight != null) footballHighlight.enabled = true;
         currentState = ChapterState.PassingSequence;
@@ -157,12 +158,16 @@ public class PassingChapter2 : MonoBehaviour
 
     IEnumerator ExecutePassingSequence()
     {
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.positionYourself);
         yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, false));
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.locateTheBall);
         yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, false));
         yield return StartCoroutine(PassBallRoutine(teamPlayer2, ballReciever, true));
 
         if (gazeFailed) { ShowResults("Failed: You looked away!"); yield break; }
         if (footballHighlight != null) footballHighlight.enabled = false;
+
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
 
         TriggerTeamMove(1);
         currentState = ChapterState.WaitingForTurn;
@@ -213,6 +218,7 @@ public class PassingChapter2 : MonoBehaviour
             {
                 if (IsLookingAtGoal())
                 {
+                    AudioManager.Instance.PlayAudio(AudioManager.Instance.passing);
                     timeTakenToDecide = decisionTimeLimit - timer;
                     decisionUI.SetActive(false);
                     scoreManager.SubmitAnswer(false, true); // Mark as incorrect because they should have passed
@@ -227,6 +233,7 @@ public class PassingChapter2 : MonoBehaviour
                 GameObject target = GetTeammateUnderGaze();
                 if (target != null)
                 {
+                    AudioManager.Instance.PlayAudio(AudioManager.Instance.passing);
                     timeTakenToDecide = decisionTimeLimit - timer;
                     decisionUI.SetActive(false);
 
@@ -297,6 +304,7 @@ public class PassingChapter2 : MonoBehaviour
         {
             shooterMtt.ShootAtGoal(ball, goalTarget, 0.7f, () => {
                 scoreManager.RecordFinalScore();
+                AudioManager.Instance.PlayAudio(AudioManager.Instance.cheering);
                 string msg = $"GOAL!\nDecision Time: {timeTakenToDecide:F2}s\nTotal Score: {scoreManager.GetTotalScore()}";
                 ShowResults(msg);
                 if (goalHighlight != null) goalHighlight.enabled = false;

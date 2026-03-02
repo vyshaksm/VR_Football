@@ -137,6 +137,7 @@ public class PassingChapter1 : MonoBehaviour
 
     public void StartChapter()
     {
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.tryNotToBeClose);
         InitializePositions();
         SetUIVisibility(null);
 
@@ -191,17 +192,20 @@ public class PassingChapter1 : MonoBehaviour
 
     IEnumerator ExecutePassingSequence()
     {
-
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.positionYourself);
         // Passes 1 and 2: requireGaze is FALSE so the player can scan the field
         yield return StartCoroutine(PassBallRoutine(goalkeeper, teamPlayer1, false));
         //if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.locateTheBall);
         yield return StartCoroutine(PassBallRoutine(teamPlayer1, teamPlayer2, false));
         //if (gazeFailed) { ShowResults(false, "Failed!"); yield break; }
 
         // Pass 3: requireGaze is TRUE. Player must watch the ball coming to them.
         yield return StartCoroutine(PassBallRoutine(teamPlayer2, ballReciever, true)); ;
         if (gazeFailed) { ShowResults(false, "Failed: You looked away!"); yield break; }
+
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
 
         if (footballHighlight != null) footballHighlight.enabled = false;
 
@@ -345,6 +349,7 @@ public class PassingChapter1 : MonoBehaviour
 
                 if (IsLookingAtGoal())
                 {
+                    AudioManager.Instance.PlayAudio(AudioManager.Instance.passing);
                     // 2. Submit wrong answer to finalize 0 points
                     scoreManager.SubmitAnswer(false, true);
                     decisionUI.SetActive(false);
@@ -356,6 +361,7 @@ public class PassingChapter1 : MonoBehaviour
                 GameObject targetGo = GetTeammateUnderGaze();
                 if (targetGo != null)
                 {
+                    AudioManager.Instance.PlayAudio(AudioManager.Instance.passing);
                     decisionUI.SetActive(false);
                     yield return StartCoroutine(PassBallRoutine(playerRig.gameObject, targetGo, false));
 
@@ -367,6 +373,7 @@ public class PassingChapter1 : MonoBehaviour
                         MoveToTarget mtt = targetGo.GetComponent<MoveToTarget>();
                         mtt.ShootAtGoal(ball, goalTarget, 0.7f, () => {
                             scoreManager.RecordFinalScore();
+                            AudioManager.Instance.PlayAudio(AudioManager.Instance.cheering);
                             string msg = $"GOAL!\nDecision Time: {timeTakenToDecide:F2}s\nTotal Score: {scoreManager.GetTotalScore()}";
                             ShowResults(true,msg);
                         });

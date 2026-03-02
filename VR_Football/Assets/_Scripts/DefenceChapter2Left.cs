@@ -118,6 +118,7 @@ public class DefenceChapter2Left : MonoBehaviour
 
     public void StartChapter()
     {
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.startwhistle);
         if (playerController != null) playerController.SetMoveScaleMultiplier(reducedSpeedMultiplier);
         SetUIVisibility(null);
         SetupOpponent();
@@ -160,6 +161,7 @@ public class DefenceChapter2Left : MonoBehaviour
     private void StartDecision1()
     {
         currentState = ChapterState.Decision1;
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionChoosing);
         scoreManager.SetCurrentTimerUI(timerText1, timeBar1);
         SetUIVisibility(decisionUI1);
         scoreManager.StartExerciseTimer();
@@ -175,6 +177,7 @@ public class DefenceChapter2Left : MonoBehaviour
             SetUIVisibility(null);
             if (isCorrect)
             {
+                AudioManager.Instance.PlayAudio(AudioManager.Instance.blockMovement);
                 if (opponentAnimator != null && !string.IsNullOrEmpty(animationTrigger))
                     opponentAnimator.SetTrigger(animationTrigger);
                 StartCoroutine(LateralMoveRoutine());
@@ -267,6 +270,7 @@ public class DefenceChapter2Left : MonoBehaviour
     private void StartHoldStage()
     {
         currentState = ChapterState.Holding;
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.outerCircle);
         circle1.SetActive(true);
         circle2.SetActive(true);
         StartCoroutine(HoldPositionRoutine());
@@ -353,6 +357,7 @@ public class DefenceChapter2Left : MonoBehaviour
                 StopCoroutine(movementCoroutine);
                 scoreManager.RecordFinalScore();
                 ShowResults(false, "Out of position!");
+                AudioManager.Instance.StopAudio();
                 yield break;
             }
             yield return new WaitForSeconds(holdCheckInterval);
@@ -412,6 +417,7 @@ public class DefenceChapter2Left : MonoBehaviour
 
         scoreManager.RecordFinalScore();
         ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
     }
 
     IEnumerator MonitorTimerTimeoutRoutine(float maxTime, bool isLast)

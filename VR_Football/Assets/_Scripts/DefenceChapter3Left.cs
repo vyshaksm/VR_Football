@@ -136,6 +136,7 @@ public class DefenceChapter3Left : MonoBehaviour
 
     public void StartChapter()
     {
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.startwhistle);
         if (playerController != null) playerController.SetMoveScaleMultiplier(reducedSpeedMultiplier);
         SetUIVisibility(null);
         SetupOpponent();
@@ -356,11 +357,13 @@ public class DefenceChapter3Left : MonoBehaviour
         scoreManager.RecordFinalScore();
         int finalScore = scoreManager.GetTotalScore();
         ShowResults(true, $"Great Work! Support player stole the ball.\nTotal Score: {finalScore}");
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
     }
 
     private void StartDecision1()
     {
         currentState = ChapterState.Decision1;
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionChoosing);
         scoreManager.SetCurrentTimerUI(timerText1, timeBar1);
         SetUIVisibility(decisionUI1);
         scoreManager.StartExerciseTimer();
@@ -377,6 +380,7 @@ public class DefenceChapter3Left : MonoBehaviour
             SetUIVisibility(null);
             if (isCorrect)
             {
+                AudioManager.Instance.PlayAudio(AudioManager.Instance.blockMovement);
                 if (opponentAnimator != null) opponentAnimator.SetTrigger(animationTrigger);
                 StartCoroutine(LateralMoveWithSupport());
             }
@@ -409,6 +413,7 @@ public class DefenceChapter3Left : MonoBehaviour
     private void StartHoldStage()
     {
         currentState = ChapterState.Holding;
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.outerCircle);
         circle1.SetActive(true);
         circle2.SetActive(true);
         StartCoroutine(HoldPositionRoutine());
@@ -433,6 +438,7 @@ public class DefenceChapter3Left : MonoBehaviour
             else 
             { 
                 ShowResults(false, "Out of position!");
+                AudioManager.Instance.StopAudio();
                 StopDribblingAndReset();
                 StopCoroutine(movementCoroutine);
                 yield break;

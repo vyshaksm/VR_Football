@@ -17,7 +17,14 @@ public class AudioManager : MonoBehaviour
     public AudioClip positionYourself;
     public AudioClip tryNotToBeClose;
 
+    [Header("SFX")]
+    public AudioClip passing;
+    public AudioClip running;
+    public AudioClip cheering;
+    public AudioClip startwhistle;
+
     public AudioSource audioSource;
+    public AudioSource sfxAudiosource;
 
     private void Awake()
     {
@@ -36,5 +43,18 @@ public class AudioManager : MonoBehaviour
         audioSource.Stop();
         audioSource.clip = clip;
         audioSource.Play();
+    }
+
+    public void PlaySFX(AudioClip clip)
+    {
+        if (clip != null)
+        {
+            sfxAudiosource.PlayOneShot(clip);
+        }
+    }
+
+    public void StopAudio()
+    {
+        audioSource.Stop();
     }
 }
