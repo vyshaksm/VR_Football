@@ -478,6 +478,7 @@ public class DefenceChapter2Left : MonoBehaviour
         circle1.SetActive(false);
         circle2.SetActive(false);
         resultText.text = message;
+        if (!chapterSuccess) { AudioManager.Instance.PlayAudio(AudioManager.Instance.wrongAnswer); }
     }
 
     public void OnRestartChapterClicked() => ResetChapter();

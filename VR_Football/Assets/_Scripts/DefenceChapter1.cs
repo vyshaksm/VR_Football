@@ -412,6 +412,7 @@ public class DefenceChapter1 : MonoBehaviour
         if (circle1 != null) circle1.SetActive(false);
         if (circle2 != null) circle2.SetActive(false);
         resultText.text = message;
+        if (!chapterSuccess) { AudioManager.Instance.PlayAudio(AudioManager.Instance.wrongAnswer); }
     }
 
     private void SetUIVisibility(GameObject activeUI)

@@ -9,6 +9,7 @@ public class AudioManager : MonoBehaviour
     public AudioClip nextSessionDefending;
     public AudioClip optionChoosing;
     public AudioClip outerCircle;
+    public AudioClip wrongAnswer;
 
     [Header("Scanning And Passing")]
     public AudioClip locateTheBall;

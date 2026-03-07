@@ -535,6 +535,7 @@ public class DefenceChapter3Left : MonoBehaviour
         resultText.text = success ? "SUCCESS!\n" + msg : "FAILED!\n" + msg;
         if (circle1 != null) circle1.SetActive(false);
         if (circle2 != null) circle2.SetActive(false);
+        if (!success) { AudioManager.Instance.PlayAudio(AudioManager.Instance.wrongAnswer); }
     }
 
     public void OnRestartChapterClicked() => ResetChapter();
