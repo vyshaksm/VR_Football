@@ -64,6 +64,8 @@ public class DefenceChapter2Right : MonoBehaviour
     public GameObject circle1;
     public GameObject circle2;
     public float holdCheckInterval = 0.1f;
+    public float outOfBoundsGracePeriod = 2.0f; // The 1-2 second delay
+    public GameObject outOfBoundsWarningUI;
 
     public Transform stealTarget; // New target for the support player after stealing
 
@@ -325,9 +327,104 @@ public class DefenceChapter2Right : MonoBehaviour
     //    ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
     //}
 
+    //IEnumerator HoldPositionRoutine()
+    //{
+    //    float holdTimer = 0f;
+    //    holdStartPosition = currentOpponent.transform.position;
+
+    //    // 1. Trigger the Dribbling Animation
+    //    if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
+    //    {
+    //        opponentAnimator.SetTrigger(dribbleAnimationTrigger);
+    //    }
+    //    Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
+
+    //    // 2. Monitoring Loop
+    //    while (holdTimer < holdTimeRequired)
+    //    {
+    //        // Distance check between Player and the moving Opponent
+    //        float playerDistance = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
+    //        float minRadius = Mathf.Min(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
+    //        float maxRadius = Mathf.Max(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
+
+    //        if (playerDistance >= minRadius && playerDistance <= maxRadius)
+    //        {
+    //            holdTimer += holdCheckInterval;
+    //        }
+    //        else
+    //        {
+    //            // Exit early if player fails
+    //            StopDribblingAndReset();
+    //            StopCoroutine(movementCoroutine);
+    //            scoreManager.RecordFinalScore();
+    //            ShowResults(false, "Out of position!");
+    //            AudioManager.Instance.StopAudio();
+    //            yield break;
+    //        }
+    //        yield return new WaitForSeconds(holdCheckInterval);
+    //    }
+
+    //    // 3. Success - Stop movement before the next sequence
+    //    StopDribblingAndReset();
+    //    StopCoroutine(movementCoroutine);
+
+    //    // --- SUPPORT STEAL SEQUENCE ---
+    //    if (supportPlayer != null)
+    //    {
+    //        supportPlayer.SetActive(true);
+    //        Animator supportAnimator = supportPlayer.GetComponent<Animator>();
+    //        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
+
+    //        while (Vector3.Distance(supportPlayer.transform.position, currentOpponent.transform.position) > stealDistance)
+    //        {
+    //            supportPlayer.transform.position = Vector3.MoveTowards(supportPlayer.transform.position, currentOpponent.transform.position, supportApproachSpeed * Time.deltaTime);
+    //            supportPlayer.transform.LookAt(currentOpponent.transform.position);
+    //            yield return null;
+    //        }
+
+    //        if (supportAnimator != null)
+    //        {
+    //            supportAnimator.SetBool("Move", false);
+    //            supportAnimator.SetTrigger(stealAnimationTrigger);
+    //        }
+
+    //        yield return new WaitForSeconds(0.5f);
+    //        if (opponentBall != null) opponentBall.SetActive(false);
+    //        if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
+    //        if (stealTarget != null)
+    //        {
+    //            // Trigger the Run animation (Ensure "IsRunning" or similar matches your Animator param)
+    //            if (supportAnimator != null) supportAnimator.SetBool("Run", true);
+
+    //            while (Vector3.Distance(supportPlayer.transform.position, stealTarget.position) > 0.1f)
+    //            {
+    //                supportPlayer.transform.position = Vector3.MoveTowards(
+    //                    supportPlayer.transform.position,
+    //                    stealTarget.position,
+    //                    supportApproachSpeed * Time.deltaTime
+    //                );
+
+    //                // Smoothly rotate towards the target
+    //                supportPlayer.transform.LookAt(stealTarget.position);
+
+    //                yield return null;
+    //            }
+
+    //            // Stop running once reached
+    //            if (supportAnimator != null) supportAnimator.SetBool("Run", false);
+    //        }
+    //        yield return new WaitForSeconds(1.0f);
+    //    }
+
+    //    scoreManager.RecordFinalScore();
+    //    ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
+    //    AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
+    //}
+
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
+        float outOfBoundsTimer = 0f; // Tracks how long the player has been outside the zone
         holdStartPosition = currentOpponent.transform.position;
 
         // 1. Trigger the Dribbling Animation
@@ -347,20 +444,41 @@ public class DefenceChapter2Right : MonoBehaviour
 
             if (playerDistance >= minRadius && playerDistance <= maxRadius)
             {
+                // Player is inside the correct zone
                 holdTimer += holdCheckInterval;
+                outOfBoundsTimer = 0f; // Reset grace period timer
+
+                // Hide warning UI if they step back in
+                if (outOfBoundsWarningUI != null && outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(false);
             }
             else
             {
-                // Exit early if player fails
-                StopDribblingAndReset();
-                StopCoroutine(movementCoroutine);
-                scoreManager.RecordFinalScore();
-                ShowResults(false, "Out of position!");
-                AudioManager.Instance.StopAudio();
-                yield break;
+                // Player is OUTSIDE the zone
+                outOfBoundsTimer += holdCheckInterval;
+
+                // Show warning UI immediately
+                if (outOfBoundsWarningUI != null && !outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(true);
+
+                // Check if grace period has expired
+                if (outOfBoundsTimer >= outOfBoundsGracePeriod)
+                {
+                    if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false); // Hide warning on fail
+
+                    StopDribblingAndReset();
+                    StopCoroutine(movementCoroutine);
+                    scoreManager.RecordFinalScore();
+                    ShowResults(false, "Out of position!");
+                    AudioManager.Instance.StopAudio();
+                    yield break;
+                }
             }
             yield return new WaitForSeconds(holdCheckInterval);
         }
+
+        // Hide warning UI in case they complete the hold exactly as they step out
+        if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
 
         // 3. Success - Stop movement before the next sequence
         StopDribblingAndReset();
@@ -416,7 +534,7 @@ public class DefenceChapter2Right : MonoBehaviour
 
         scoreManager.RecordFinalScore();
         ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
-        AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.cheering);
     }
 
     IEnumerator MonitorTimerTimeoutRoutine(float maxTime, bool isLast)

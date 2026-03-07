@@ -119,6 +119,7 @@ public class PassingChapter2 : MonoBehaviour
 
         scoreManager.ResetTotalScore();
         decisionUI.SetActive(false);
+        resultsUI.SetActive(false);
         SetUIVisibility(chapterStartUI);
     }
 
@@ -432,5 +433,6 @@ public class PassingChapter2 : MonoBehaviour
     }
 
     public void OnRestartChapterClicked() => ResetChapter();
-    public void OnGoToChapterPanelClicked() { VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel); VRGameManager.Instance.DeactivateAllChapterContent(); }
+    public void OnGoToChapterPanelClicked() { VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
+        VRGameManager.Instance.DeactivateAllChapterContent(); resultsUI.SetActive(false); }
 }

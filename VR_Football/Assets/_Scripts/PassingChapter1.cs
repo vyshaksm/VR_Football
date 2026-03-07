@@ -118,6 +118,7 @@ public class PassingChapter1 : MonoBehaviour
 
         if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(playerStartPosition);
         if (decisionUI != null) decisionUI.SetActive(false);
+        resultsUI.SetActive(false);
         if (goalHighlight != null) goalHighlight.enabled = false;
 
         currentState = ChapterState.WaitingToStart;

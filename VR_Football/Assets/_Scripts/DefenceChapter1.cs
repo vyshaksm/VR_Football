@@ -60,6 +60,8 @@ public class DefenceChapter1 : MonoBehaviour
     public GameObject circle2;
     public float holdCheckInterval = 0.1f;
     public float[] angleOffsets;
+    public float outOfBoundsGracePeriod = 2.0f; // The 1-2 second delay
+    public GameObject outOfBoundsWarningUI;
 
     public Transform stealTarget;
 
@@ -237,6 +239,7 @@ public class DefenceChapter1 : MonoBehaviour
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
+        float outOfBoundsTimer = 0f; // Tracks how long the player has been outside the zone
         holdStartPosition = currentOpponent.transform.position;
 
         // 1. Trigger the Dribbling Animation
@@ -256,20 +259,41 @@ public class DefenceChapter1 : MonoBehaviour
 
             if (playerDistance >= minRadius && playerDistance <= maxRadius)
             {
+                // Player is inside the correct zone
                 holdTimer += holdCheckInterval;
+                outOfBoundsTimer = 0f; // Reset grace period timer
+
+                // Hide warning UI if they step back in
+                if (outOfBoundsWarningUI != null && outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(false);
             }
             else
             {
-                // Exit early if player fails
-                StopDribblingAndReset();
-                StopCoroutine(movementCoroutine);
-                scoreManager.RecordFinalScore();
-                ShowResults(false, "Out of position!");
-                AudioManager.Instance.StopAudio();
-                yield break;
+                // Player is OUTSIDE the zone
+                outOfBoundsTimer += holdCheckInterval;
+
+                // Show warning UI immediately
+                if (outOfBoundsWarningUI != null && !outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(true);
+
+                // Check if grace period has expired
+                if (outOfBoundsTimer >= outOfBoundsGracePeriod)
+                {
+                    if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false); // Hide warning on fail
+
+                    StopDribblingAndReset();
+                    StopCoroutine(movementCoroutine);
+                    scoreManager.RecordFinalScore();
+                    ShowResults(false, "Out of position!");
+                    AudioManager.Instance.StopAudio();
+                    yield break;
+                }
             }
             yield return new WaitForSeconds(holdCheckInterval);
         }
+
+        // Hide warning UI in case they complete the hold exactly as they step out
+        if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
 
         // 3. Success - Stop movement before the next sequence
         StopDribblingAndReset();
@@ -325,7 +349,7 @@ public class DefenceChapter1 : MonoBehaviour
 
         scoreManager.RecordFinalScore();
         ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
-        AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.cheering);
     }
 
     IEnumerator MonitorTimerTimeoutRoutine(float maxTime, bool isLastExercise)

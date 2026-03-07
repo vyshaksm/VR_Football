@@ -55,6 +55,8 @@ public class DefenceChapter3Right : MonoBehaviour
     public GameObject circle1;
     public GameObject circle2;
     public float holdCheckInterval = 0.1f;
+    public float outOfBoundsGracePeriod = 2.0f; // The 1-2 second delay
+    public GameObject outOfBoundsWarningUI;
 
     private Animator opponentAnimator;
     private Animator supportAnimator;
@@ -369,7 +371,7 @@ public class DefenceChapter3Right : MonoBehaviour
         scoreManager.RecordFinalScore();
         int finalScore = scoreManager.GetTotalScore();
         ShowResults(true, $"Great Work! Support player stole the ball.\nTotal Score: {finalScore}");
-        AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.cheering);
     }
 
     // --- Decision & Helper Methods ---
@@ -446,34 +448,95 @@ public class DefenceChapter3Right : MonoBehaviour
     //    StartCoroutine(SupportStealRoutine());
     //}
 
+    //IEnumerator HoldPositionRoutine()
+    //{
+    //    float holdTimer = 0f;
+    //    if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
+    //    {
+    //        opponentAnimator.SetTrigger(dribbleAnimationTrigger);
+    //    }
+    //    Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
+    //    while (holdTimer < holdTimeRequired)
+    //    {
+    //        float dist = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
+    //        if (dist >= 1.0f && dist <= 3.0f)
+    //        {
+    //            holdTimer += holdCheckInterval;
+
+    //        }
+    //        else
+    //        {
+    //            ShowResults(false, "Out of position!");
+    //            AudioManager.Instance.StopAudio();
+    //            StopDribblingAndReset();
+    //            StopCoroutine(movementCoroutine);
+    //            yield break;
+    //        }
+    //        yield return new WaitForSeconds(holdCheckInterval);
+    //    }
+    //    StopDribblingAndReset();
+    //    supportingPlayer.SetParent(null);
+    //    StopCoroutine(movementCoroutine);
+    //    StartCoroutine(SupportStealRoutine());
+    //}
+
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
+        float outOfBoundsTimer = 0f; // Tracks time spent outside the zone
+
+        // Ensure the starting position is set so the dribble logic doesn't teleport the opponent
+        holdStartPosition = currentOpponent.transform.position;
+
         if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
         {
             opponentAnimator.SetTrigger(dribbleAnimationTrigger);
         }
         Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
+
         while (holdTimer < holdTimeRequired)
         {
             float dist = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
+
+            // Player is inside the correct zone
             if (dist >= 1.0f && dist <= 3.0f)
             {
                 holdTimer += holdCheckInterval;
+                outOfBoundsTimer = 0f; // Reset grace period timer
 
+                // Hide warning UI if they step back in
+                if (outOfBoundsWarningUI != null && outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(false);
             }
             else
             {
-                ShowResults(false, "Out of position!");
-                AudioManager.Instance.StopAudio();
-                StopDribblingAndReset();
-                StopCoroutine(movementCoroutine);
-                yield break;
+                // Player is OUTSIDE the zone
+                outOfBoundsTimer += holdCheckInterval;
+
+                // Show warning UI immediately
+                if (outOfBoundsWarningUI != null && !outOfBoundsWarningUI.activeSelf)
+                    outOfBoundsWarningUI.SetActive(true);
+
+                // Check if grace period has expired
+                if (outOfBoundsTimer >= outOfBoundsGracePeriod)
+                {
+                    if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false); // Hide warning on fail
+
+                    ShowResults(false, "Out of position!");
+                    AudioManager.Instance.StopAudio();
+                    StopDribblingAndReset();
+                    StopCoroutine(movementCoroutine);
+                    yield break;
+                }
             }
             yield return new WaitForSeconds(holdCheckInterval);
         }
-        StopDribblingAndReset();
+
+        // Hide warning UI in case they complete the hold exactly as they step out
+        if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
+
         supportingPlayer.SetParent(null);
+        StopDribblingAndReset();
         StopCoroutine(movementCoroutine);
         StartCoroutine(SupportStealRoutine());
     }
