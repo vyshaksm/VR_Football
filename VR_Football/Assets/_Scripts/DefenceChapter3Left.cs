@@ -1,3 +1,4 @@
+// DefenceChapter3Left.cs
 using System;
 using System.Collections;
 using TMPro;
@@ -31,6 +32,7 @@ public class DefenceChapter3Left : MonoBehaviour
     [Header("Chapter 3 Specifics")]
     public float leftAngleOffset = -45f;
     public float reactionTimeLimit = 1.0f;
+    public float maxDiagonalMoveTime = 7.0f; // NEW: Maximum time allowed to block diagonally
 
     [Header("UI Panel References")]
     public GameObject chapterStartUI;
@@ -163,10 +165,22 @@ public class DefenceChapter3Left : MonoBehaviour
         Vector3 diagonalDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
 
         float reactionTimer = 0f;
+        float diagonalMoveTimer = 0f; // NEW: Track how long the diagonal chase takes
         bool hasMovedCorrectly = false;
 
         while (currentOpponent != null)
         {
+            diagonalMoveTimer += Time.deltaTime; // Increment our chase timer
+
+            // NEW CHECK: If the player has been moving diagonally for more than 7 seconds
+            if (diagonalMoveTimer > maxDiagonalMoveTime)
+            {
+                StopMovement();
+                scoreManager.RecordFinalScore();
+                ShowResults(false, "Took too much time to block!");
+                yield break;
+            }
+
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
 
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
@@ -190,7 +204,7 @@ public class DefenceChapter3Left : MonoBehaviour
             reactionTimer += Time.deltaTime;
             if (reactionTimer > reactionTimeLimit && !hasMovedCorrectly)
             {
-                StartCoroutine(WrongAnswerFeedbackRoutine());
+                ShowResults(false, "Failed! The attacker passed you on the right.");
                 yield break;
             }
 
@@ -213,10 +227,22 @@ public class DefenceChapter3Left : MonoBehaviour
         Vector3 diagonalDir = Quaternion.Euler(0, leftAngleOffset, 0) * Vector3.forward;
 
         float trackingTimer = 0f;
+        float diagonalMoveTimer = 0f; // NEW: Track how long the diagonal chase takes
         bool hasTrackedCorrectly = false;
 
         while (currentOpponent != null)
         {
+            diagonalMoveTimer += Time.deltaTime; // Increment our chase timer
+
+            // NEW CHECK: If the player has been moving diagonally for more than 7 seconds
+            if (diagonalMoveTimer > maxDiagonalMoveTime)
+            {
+                StopMovement();
+                scoreManager.RecordFinalScore();
+                ShowResults(false, "Took too much time to block!");
+                yield break;
+            }
+
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
 
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
@@ -259,46 +285,6 @@ public class DefenceChapter3Left : MonoBehaviour
         RotateOpponentToPlayer();
         StartDecision2();
     }
-
-    //IEnumerator SupportStealRoutine()
-    //{
-    //    bool animationTriggered = false;
-    //    supportingPlayer.SetParent(null);
-    //    if (supportAnimator != null) supportAnimator.SetBool("Move", true);
-
-    //    while (Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position) > 0.4f)
-    //    {
-    //        float distanceToOpponent = Vector3.Distance(supportingPlayer.position, currentOpponent.transform.position);
-
-    //        // Trigger steal when within distance
-    //        if (!animationTriggered && distanceToOpponent <= stealTriggerDistance)
-    //        {
-    //            if (supportAnimator != null)
-    //            {
-    //                supportAnimator.SetBool("Move", false);
-    //                //supportAnimator.SetTrigger("Steal");
-    //            }
-
-    //            // --- BALL SWAP LOGIC ---
-    //            if (opponentBall != null) opponentBall.SetActive(false);
-    //            if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
-
-    //            animationTriggered = true;
-    //        }
-
-    //        float currentSpeed = animationTriggered ? approachSpeed : supportMoveSpeed;
-    //        supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, currentOpponent.transform.position, currentSpeed * Time.deltaTime);
-    //        supportingPlayer.LookAt(currentOpponent.transform);
-
-    //        if (animationTriggered && distanceToOpponent < stealTriggerDistance) break;
-    //        yield return null;
-    //    }
-
-    //    yield return new WaitForSeconds(1f);
-    //    scoreManager.RecordFinalScore();
-    //    int finalScore = scoreManager.GetTotalScore();
-    //    ShowResults(true, $"Great Work! Support player stole the ball.\nTotal Score: {finalScore}");
-    //}
 
     IEnumerator SupportStealRoutine()
     {
@@ -420,38 +406,6 @@ public class DefenceChapter3Left : MonoBehaviour
         circle2.SetActive(true);
         StartCoroutine(HoldPositionRoutine());
     }
-
-    //IEnumerator HoldPositionRoutine()
-    //{
-    //    float holdTimer = 0f;
-    //    if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
-    //    {
-    //        opponentAnimator.SetTrigger(dribbleAnimationTrigger);
-    //    }
-    //    Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
-    //    while (holdTimer < holdTimeRequired)
-    //    {
-    //        float dist = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
-    //        if (dist >= 1.0f && dist <= 3.0f) 
-    //        { 
-    //            holdTimer += holdCheckInterval;
-
-    //        }
-    //        else 
-    //        { 
-    //            ShowResults(false, "Out of position!");
-    //            AudioManager.Instance.StopAudio();
-    //            StopDribblingAndReset();
-    //            StopCoroutine(movementCoroutine);
-    //            yield break;
-    //        }
-    //        yield return new WaitForSeconds(holdCheckInterval);
-    //    }
-    //    supportingPlayer.SetParent(null);
-    //    StopDribblingAndReset();
-    //    StopCoroutine(movementCoroutine);
-    //    StartCoroutine(SupportStealRoutine());
-    //}
 
     IEnumerator HoldPositionRoutine()
     {
