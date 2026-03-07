@@ -28,11 +28,13 @@ public class DefenceChapter2Right : MonoBehaviour
     public string stealAnimationTrigger = "Steal";
     public float supportApproachSpeed = 4.0f;
     public float stealDistance = 0.8f;
+    public Transform supportStartPos;
 
     [Header("Chapter 2 Specifics")]
     public float rightAngleOffset = -45f;
     public float lateralMoveDistance = 4.0f;
     public float reactionTimeLimit = 1.0f;
+    public float maxDiagonalMoveTime = 7.0f; // NEW: Maximum time allowed to block diagonally
 
     [Header("UI Panel References")]
     public GameObject chapterStartUI;
@@ -197,10 +199,22 @@ public class DefenceChapter2Right : MonoBehaviour
         currentOpponent.transform.rotation = Quaternion.LookRotation(movementDir);
 
         float reactionTimer = 0f;
+        float diagonalMoveTimer = 0f; // NEW: Track how long the diagonal chase takes
         bool hasMovedRight = false;
 
         while (currentOpponent != null)
         {
+            diagonalMoveTimer += Time.deltaTime; // Increment our chase timer
+
+            // NEW CHECK: If the player has been moving diagonally for more than 7 seconds
+            if (diagonalMoveTimer > maxDiagonalMoveTime)
+            {
+                if (opponentAnimator != null) opponentAnimator.SetBool("Move", false);
+                scoreManager.RecordFinalScore();
+                ShowResults(false, "Took too much time to block!");
+                yield break;
+            }
+
             float distToPlayer = Vector3.Distance(currentOpponent.transform.position, playerRig.position);
             currentOpponent.transform.position += movementDir * approachSpeed * Time.deltaTime;
 
@@ -488,6 +502,7 @@ public class DefenceChapter2Right : MonoBehaviour
         if (supportPlayer != null)
         {
             supportPlayer.SetActive(true);
+            supportPlayer.transform.position = supportStartPos.position;
             Animator supportAnimator = supportPlayer.GetComponent<Animator>();
             if (supportAnimator != null) supportAnimator.SetBool("Move", true);
 
