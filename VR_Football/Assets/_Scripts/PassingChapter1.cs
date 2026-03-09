@@ -88,6 +88,7 @@ public class PassingChapter1 : MonoBehaviour
     public void ResetChapter()
     {
         StopAllCoroutines();
+        playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
         InitializePositions();
         gazeFailed = false;
 
@@ -206,7 +207,8 @@ public class PassingChapter1 : MonoBehaviour
         yield return StartCoroutine(PassBallRoutine(teamPlayer2, ballReciever, true)); ;
         if (gazeFailed) { ShowResults(false, "Failed: You looked away!"); yield break; }
 
-        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
+        //AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
+        playerRig.GetComponent<OVRPlayerController>().EnableRotation = true;
 
         if (footballHighlight != null) footballHighlight.enabled = false;
 
@@ -322,6 +324,7 @@ public class PassingChapter1 : MonoBehaviour
     {
         currentState = ChapterState.Decision;
         if (decisionUI != null) decisionUI.SetActive(true);
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
 
         // 1. Start the timer for score calculation (Missing in your original code)
         scoreManager.StartExerciseTimer();
@@ -474,5 +477,6 @@ public class PassingChapter1 : MonoBehaviour
         if (UIPositioner.Instance != null) UIPositioner.Instance.PlaceInFrontOfPlayer();
         VRGameManager.Instance.DeactivateAllChapterContent();
         resultsUI.SetActive(false);
+        playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
     }
 }

@@ -99,6 +99,7 @@ public class PassingChapter2 : MonoBehaviour
     {
         StopAllCoroutines();
         currentState = ChapterState.WaitingToStart;
+        playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
         gazeFailed = false;
 
         if (ball != null) ball.transform.SetParent(null);
@@ -168,7 +169,8 @@ public class PassingChapter2 : MonoBehaviour
         if (gazeFailed) { ShowResults("Failed: You looked away!"); yield break; }
         if (footballHighlight != null) footballHighlight.enabled = false;
 
-        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
+        //AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
+        playerRig.GetComponent<OVRPlayerController>().EnableRotation=true;
 
         TriggerTeamMove(1);
         currentState = ChapterState.WaitingForTurn;
@@ -196,6 +198,7 @@ public class PassingChapter2 : MonoBehaviour
     {
         currentState = ChapterState.Decision;
         decisionUI.SetActive(true);
+        AudioManager.Instance.PlayAudio(AudioManager.Instance.optionSelection);
         scoreManager.StartExerciseTimer();
         float timer = decisionTimeLimit;
 
@@ -434,5 +437,6 @@ public class PassingChapter2 : MonoBehaviour
 
     public void OnRestartChapterClicked() => ResetChapter();
     public void OnGoToChapterPanelClicked() { VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
-        VRGameManager.Instance.DeactivateAllChapterContent(); resultsUI.SetActive(false); }
+        VRGameManager.Instance.DeactivateAllChapterContent(); resultsUI.SetActive(false); playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
+    }
 }
