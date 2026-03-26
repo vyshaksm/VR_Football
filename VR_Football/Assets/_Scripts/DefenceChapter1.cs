@@ -296,7 +296,7 @@ public class DefenceChapter1 : MonoBehaviour
         if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
 
         // 3. Success - Stop movement before the next sequence
-        StopDribblingAndReset();
+        StopDribblingAndReset(false);
         StopCoroutine(movementCoroutine);
 
         // --- SUPPORT STEAL SEQUENCE ---
@@ -444,7 +444,7 @@ public class DefenceChapter1 : MonoBehaviour
 
 
     [Header("Natural Dribble Settings")]
-    public float maxLateralDistance = 2.0f;
+    public float maxLateralDistance = 3.25f;
     public float dribbleMoveSpeed = 2.0f; // Higher speed for "darting" feel
     private Vector3 currentTargetPos;
     private Vector3 holdStartPosition;
@@ -473,9 +473,10 @@ public class DefenceChapter1 : MonoBehaviour
         }
     }
 
-    private void StopDribblingAndReset()
+    private void StopDribblingAndReset(bool resetPosition = true)
     {
-        currentOpponent.transform.position = holdStartPosition; //
+        if (resetPosition)
+            currentOpponent.transform.position = holdStartPosition;
         if (opponentAnimator != null) opponentAnimator.Play("Idle"); //
     }
 }

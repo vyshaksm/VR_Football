@@ -40,10 +40,12 @@ public class PassingChapter2 : MonoBehaviour
     public Image timeBar;
     public float decisionTimeLimit = 6.0f;
     public float lookSensitivity = 0.45f;
+    public float fallbackTargetFocusHeight = 1.2f;
 
     [Header("UI Panels")]
     public GameObject chapterStartUI, resultsUI;
     public TMP_Text resultText;
+    public GameObject returnToStartUI;
 
     [Header("Stage Parameters")]
     public string chapterName = "Chapter 2: Tactical Sequence";
@@ -120,6 +122,7 @@ public class PassingChapter2 : MonoBehaviour
 
         scoreManager.ResetTotalScore();
         decisionUI.SetActive(false);
+        if (returnToStartUI != null) returnToStartUI.SetActive(false);
         resultsUI.SetActive(false);
         SetUIVisibility(chapterStartUI);
     }
@@ -174,10 +177,8 @@ public class PassingChapter2 : MonoBehaviour
 
         TriggerTeamMove(1);
         currentState = ChapterState.WaitingForTurn;
-        float startY = playerCamera.eulerAngles.y;
-       // while (Mathf.Abs(Mathf.DeltaAngle(startY, playerCamera.eulerAngles.y)) < 80f) yield return null;
 
-        while (Mathf.Abs(Mathf.DeltaAngle(startY, playerCamera.eulerAngles.y)) < 80f)
+        while (currentState == ChapterState.WaitingForTurn)
         {
             // PROXIMITY CHECK while turning
             if (IsTooCloseToOpponent())
@@ -186,6 +187,8 @@ public class PassingChapter2 : MonoBehaviour
                 StopAllCoroutines();
                 yield break;
             }
+
+            if (AreAllPlayersAtTarget()) break;
             yield return null;
         }
 
@@ -380,12 +383,27 @@ public class PassingChapter2 : MonoBehaviour
         currentPasser = null;
     }
 
-    bool IsTargetInView(Transform target) => Vector3.Dot(playerCamera.forward, (target.position - playerCamera.position).normalized) > 0.85f;
+    bool IsTargetInView(Transform target) => Vector3.Dot(playerCamera.forward, (GetTargetFocusPoint(target) - playerCamera.position).normalized) > 0.85f;
 
     void TriggerTeamMove(int stage)
     {
         foreach (GameObject go in allTeammates) if (go != null) go.GetComponent<MoveToTarget2>()?.MoveToStage(stage);
         foreach (GameObject go in allOpponents) if (go != null) go.GetComponent<MoveToTarget2>()?.MoveToStage(stage);
+    }
+
+    bool AreAllPlayersAtTarget()
+    {
+        foreach (GameObject go in allTeammates)
+        {
+            if (go != null && go.TryGetComponent(out MoveToTarget2 teammateMover) && teammateMover.IsMoving()) return false;
+        }
+
+        foreach (GameObject go in allOpponents)
+        {
+            if (go != null && go.TryGetComponent(out MoveToTarget2 opponentMover) && opponentMover.IsMoving()) return false;
+        }
+
+        return true;
     }
 
     void UpdateHighlights()
@@ -411,16 +429,30 @@ public class PassingChapter2 : MonoBehaviour
         foreach (GameObject t in allTeammates)
         {
             if (t == null || t == playerRig.gameObject || t.GetComponent<MoveToTarget2>() == null) continue;
-            float dot = Vector3.Dot(playerCamera.forward, (t.transform.position - playerCamera.position).normalized);
+            float dot = Vector3.Dot(playerCamera.forward, (GetTargetFocusPoint(t.transform) - playerCamera.position).normalized);
             if (dot > maxDot) { maxDot = dot; best = t; }
         }
         return best;
+    }
+
+    private Vector3 GetTargetFocusPoint(Transform target)
+    {
+        if (target == null) return Vector3.zero;
+
+        Collider targetCollider = target.GetComponentInChildren<Collider>();
+        if (targetCollider != null) return targetCollider.bounds.center;
+
+        Renderer targetRenderer = target.GetComponentInChildren<Renderer>();
+        if (targetRenderer != null) return targetRenderer.bounds.center;
+
+        return target.position + Vector3.up * fallbackTargetFocusHeight;
     }
 
     private void SetUIVisibility(GameObject activeUI)
     {
         if (chapterStartUI != null) chapterStartUI.SetActive(false);
         if (resultsUI != null) resultsUI.SetActive(false);
+        if (returnToStartUI != null) returnToStartUI.SetActive(false);
         if (activeUI != null) activeUI.SetActive(true);
         UIPositioner.Instance.PlaceInFrontOfPlayer();
     }
@@ -438,5 +470,10 @@ public class PassingChapter2 : MonoBehaviour
     public void OnRestartChapterClicked() => ResetChapter();
     public void OnGoToChapterPanelClicked() { VRGameManager.Instance.TransitionToPanel(VRGameManager.Instance.ChapterPanel);
         VRGameManager.Instance.DeactivateAllChapterContent(); resultsUI.SetActive(false); playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
+    }
+
+    public void RetrunToStartingPosition()
+    {
+        SetUIVisibility(returnToStartUI);
     }
 }

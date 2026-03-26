@@ -76,7 +76,7 @@ public class DefenceChapter3Right : MonoBehaviour
         if (supportingPlayer != null)
         {
             supportAnimator = supportingPlayer.GetComponent<Animator>();
-            supportWorldStartPosition = supportingPlayer.position;
+            supportWorldStartPosition = leftOffsetPoint != null ? leftOffsetPoint.position : supportingPlayer.position;
         }
     }
 
@@ -108,17 +108,21 @@ public class DefenceChapter3Right : MonoBehaviour
 
         if (supportingPlayer != null)
         {
-            supportingPlayer.gameObject.SetActive(true);
+            supportingPlayer.gameObject.SetActive(false);
 
-            // FIX: Reset to the captured start position
+            supportWorldStartPosition = leftOffsetPoint != null ? leftOffsetPoint.position : supportWorldStartPosition;
             supportingPlayer.position = supportWorldStartPosition;
+            supportingPlayer.SetParent(null);
 
             if (supportAnimator != null)
             {
                 supportAnimator.SetBool("Move", false);
+                supportAnimator.SetBool("Run", false);
                 supportAnimator.Play("Idle", 0, 0f); // Reset animation state
             }
-            supportingPlayer.LookAt(currentOpponent.transform);
+
+            if (currentOpponent != null)
+                supportingPlayer.LookAt(currentOpponent.transform);
         }
 
         if (supportPlayerBall != null) supportPlayerBall.SetActive(false);
@@ -160,8 +164,6 @@ public class DefenceChapter3Right : MonoBehaviour
     {
         currentState = ChapterState.InitialMove;
         opponentAnimator.SetBool("Move", true);
-        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
-
         // Diagonal Right Vector
         Vector3 diagonalDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
 
@@ -186,10 +188,6 @@ public class DefenceChapter3Right : MonoBehaviour
 
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
-
-            // Support runs to the LEFT offset point
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, leftOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
-            supportingPlayer.LookAt(currentOpponent.transform);
 
             // ? BYPASS CHECK: If opponent Z is less than player Z, they have passed you
             if (currentOpponent.transform.position.z < playerRig.position.z)
@@ -224,8 +222,6 @@ public class DefenceChapter3Right : MonoBehaviour
     {
         currentState = ChapterState.LateralMove;
         opponentAnimator.SetBool("Move", true);
-        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
-
         // Diagonal Right Vector
         Vector3 diagonalDir = Quaternion.Euler(0, rightAngleOffset, 0) * Vector3.forward;
 
@@ -251,12 +247,6 @@ public class DefenceChapter3Right : MonoBehaviour
             // Move Opponent Diagonally Right
             currentOpponent.transform.position += diagonalDir * approachSpeed * Time.deltaTime;
             currentOpponent.transform.rotation = Quaternion.LookRotation(diagonalDir);
-
-            supportingPlayer.SetParent(playerRig); // Ensure support player moves with the player rig
-
-            // Support follows the LEFT offset point
-            supportingPlayer.position = Vector3.MoveTowards(supportingPlayer.position, leftOffsetPoint.position, supportMoveSpeed * Time.deltaTime);
-            supportingPlayer.LookAt(currentOpponent.transform);
 
             // ? BYPASS CHECK: Failure if the opponent moves behind the player
             if (currentOpponent.transform.position.z < playerRig.position.z)
@@ -476,8 +466,8 @@ public class DefenceChapter3Right : MonoBehaviour
         // Hide warning UI in case they complete the hold exactly as they step out
         if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
 
-        supportingPlayer.SetParent(null);
-        StopDribblingAndReset();
+        ActivateSupportPlayer();
+        StopDribblingAndReset(false);
         StopCoroutine(movementCoroutine);
         StartCoroutine(SupportStealRoutine());
     }
@@ -587,7 +577,7 @@ public class DefenceChapter3Right : MonoBehaviour
     }
 
     [Header("Natural Dribble Settings")]
-    public float maxLateralDistance = 2.0f;
+    public float maxLateralDistance = 3.25f;
     public float dribbleMoveSpeed = 2.0f; // Higher speed for "darting" feel
     private Vector3 currentTargetPos;
     private Vector3 holdStartPosition;
@@ -617,9 +607,30 @@ public class DefenceChapter3Right : MonoBehaviour
         }
     }
 
-    private void StopDribblingAndReset()
+    private void StopDribblingAndReset(bool resetPosition = true)
     {
-        currentOpponent.transform.position = holdStartPosition; //
+        if (resetPosition)
+            currentOpponent.transform.position = holdStartPosition;
         if (opponentAnimator != null) opponentAnimator.Play("Idle"); //
+    }
+
+    private void ActivateSupportPlayer()
+    {
+        if (supportingPlayer == null) return;
+
+        supportingPlayer.gameObject.SetActive(true);
+        supportingPlayer.SetParent(null);
+        supportWorldStartPosition = leftOffsetPoint != null ? leftOffsetPoint.position : supportWorldStartPosition;
+        supportingPlayer.position = supportWorldStartPosition;
+
+        if (supportAnimator != null)
+        {
+            supportAnimator.SetBool("Move", false);
+            supportAnimator.SetBool("Run", false);
+            supportAnimator.Play("Idle", 0, 0f);
+        }
+
+        if (currentOpponent != null)
+            supportingPlayer.LookAt(currentOpponent.transform);
     }
 }

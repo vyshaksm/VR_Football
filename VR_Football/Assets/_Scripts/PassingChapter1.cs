@@ -47,11 +47,13 @@ public class PassingChapter1 : MonoBehaviour
     [Header("VR Player Gaze Settings")]
     public float lookSensitivity = 0.45f;
     public float gazeSphereRadius = 2.0f;
+    public float fallbackTargetFocusHeight = 1.2f;
 
     [Header("UI Panel References")]
     public GameObject chapterStartUI;
     public GameObject resultsUI;
     public TMP_Text resultText;
+    public GameObject returnToStartUI;
 
     [Header("Stage Parameters")]
     public string chapterName = "Chapter 4: Tactical Decision";
@@ -119,6 +121,7 @@ public class PassingChapter1 : MonoBehaviour
 
         if (VRRecenter.Instance != null) VRRecenter.Instance.Recenter(playerStartPosition);
         if (decisionUI != null) decisionUI.SetActive(false);
+        if (returnToStartUI != null) returnToStartUI.SetActive(false);
         resultsUI.SetActive(false);
         if (goalHighlight != null) goalHighlight.enabled = false;
 
@@ -215,9 +218,6 @@ public class PassingChapter1 : MonoBehaviour
         TriggerFieldMovement();
         currentState = ChapterState.WaitingForTurn;
 
-        float startYRotation = playerCamera.eulerAngles.y;
-        float requiredTurnAngle = 90f;
-
         while (currentState == ChapterState.WaitingForTurn)
         {
             if (IsTooCloseToOpponent())
@@ -228,9 +228,7 @@ public class PassingChapter1 : MonoBehaviour
                 yield break;
             }
 
-            float currentYRotation = playerCamera.eulerAngles.y;
-            float degreesTurned = Mathf.Abs(Mathf.DeltaAngle(startYRotation, currentYRotation));
-            if (degreesTurned >= requiredTurnAngle) break;
+            if (AreAllFieldMoversAtTarget()) break;
             yield return null;
         }
 
@@ -422,10 +420,23 @@ public class PassingChapter1 : MonoBehaviour
         foreach (GameObject t in allTeammates)
         {
             if (t == null || t == playerRig.gameObject || t.GetComponent<MoveToTarget>() == null) continue;
-            float dot = Vector3.Dot(playerCamera.forward, (t.transform.position - playerCamera.position).normalized);
+            float dot = Vector3.Dot(playerCamera.forward, (GetTargetFocusPoint(t.transform) - playerCamera.position).normalized);
             if (dot > maxDot) { maxDot = dot; best = t; }
         }
         return best;
+    }
+
+    private Vector3 GetTargetFocusPoint(Transform target)
+    {
+        if (target == null) return Vector3.zero;
+
+        Collider targetCollider = target.GetComponentInChildren<Collider>();
+        if (targetCollider != null) return targetCollider.bounds.center;
+
+        Renderer targetRenderer = target.GetComponentInChildren<Renderer>();
+        if (targetRenderer != null) return targetRenderer.bounds.center;
+
+        return target.position + Vector3.up * fallbackTargetFocusHeight;
     }
 
     private void RotateTowards(GameObject actor, Vector3 targetPos)
@@ -437,12 +448,14 @@ public class PassingChapter1 : MonoBehaviour
     bool IsTargetInView(Transform target)
     {
         if (target == null) return false;
+
+        Vector3 focusPoint = GetTargetFocusPoint(target);
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         if (Physics.SphereCast(ray, gazeSphereRadius, out RaycastHit hit, 50f))
         {
             if (hit.transform == target || hit.transform.IsChildOf(target)) return true;
         }
-        Vector3 toTarget = (target.position - playerCamera.position).normalized;
+        Vector3 toTarget = (focusPoint - playerCamera.position).normalized;
         return Vector3.Dot(playerCamera.forward, toTarget) > 0.85f;
     }
 
@@ -450,6 +463,7 @@ public class PassingChapter1 : MonoBehaviour
     {
         if (chapterStartUI != null) chapterStartUI.SetActive(false);
         if (resultsUI != null) resultsUI.SetActive(false);
+        if (returnToStartUI != null) returnToStartUI.SetActive(false);
         if (activeUI != null) activeUI.SetActive(true);
         UIPositioner.Instance.PlaceInFrontOfPlayer();
     }
@@ -468,6 +482,17 @@ public class PassingChapter1 : MonoBehaviour
         foreach (MoveToTarget s in scripts) s.StartMovement(playerRig);
     }
 
+    bool AreAllFieldMoversAtTarget()
+    {
+        MoveToTarget[] scripts = FindObjectsByType<MoveToTarget>(FindObjectsSortMode.None);
+        foreach (MoveToTarget script in scripts)
+        {
+            if (script != null && script.IsMoving()) return false;
+        }
+
+        return true;
+    }
+
     public void OnRestartChapterClicked() => ResetChapter();
 
     public void OnGoToChapterPanelClicked()
@@ -478,5 +503,10 @@ public class PassingChapter1 : MonoBehaviour
         VRGameManager.Instance.DeactivateAllChapterContent();
         resultsUI.SetActive(false);
         playerRig.GetComponent<OVRPlayerController>().EnableRotation = false;
+    }
+
+    public void RetrunToStartingPosition()
+    {
+        SetUIVisibility(returnToStartUI);
     }
 }

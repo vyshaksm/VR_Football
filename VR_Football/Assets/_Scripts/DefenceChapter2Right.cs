@@ -291,150 +291,6 @@ public class DefenceChapter2Right : MonoBehaviour
         StartCoroutine(HoldPositionRoutine());
     }
 
-    //IEnumerator HoldPositionRoutine()
-    //{
-    //    float holdTimer = 0f;
-    //    float minRadius = Mathf.Min(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
-    //    float maxRadius = Mathf.Max(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
-
-    //    while (holdTimer < holdTimeRequired)
-    //    {
-    //        float playerDistance = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
-    //        if (playerDistance >= minRadius && playerDistance <= maxRadius)
-    //            holdTimer += holdCheckInterval;
-    //        else
-    //        {
-    //            scoreManager.RecordFinalScore();
-    //            ShowResults(false, "Out of position!");
-    //            yield break;
-    //        }
-    //        yield return new WaitForSeconds(holdCheckInterval);
-    //    }
-
-    //    // --- SUPPORT STEAL SEQUENCE ---
-    //    if (supportPlayer != null)
-    //    {
-    //        supportPlayer.SetActive(true);
-    //        Animator supportAnimator = supportPlayer.GetComponent<Animator>();
-    //        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
-
-    //        while (Vector3.Distance(supportPlayer.transform.position, currentOpponent.transform.position) > stealDistance)
-    //        {
-    //            supportPlayer.transform.position = Vector3.MoveTowards(supportPlayer.transform.position, currentOpponent.transform.position, supportApproachSpeed * Time.deltaTime);
-    //            supportPlayer.transform.LookAt(currentOpponent.transform.position);
-    //            yield return null;
-    //        }
-
-    //        if (supportAnimator != null)
-    //        {
-    //            supportAnimator.SetBool("Move", false);
-    //            supportAnimator.SetTrigger(stealAnimationTrigger);
-    //        }
-
-    //        yield return new WaitForSeconds(0.5f);
-    //        if (opponentBall != null) opponentBall.SetActive(false);
-    //        if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
-    //        yield return new WaitForSeconds(1.0f);
-    //    }
-
-    //    scoreManager.RecordFinalScore();
-    //    ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
-    //}
-
-    //IEnumerator HoldPositionRoutine()
-    //{
-    //    float holdTimer = 0f;
-    //    holdStartPosition = currentOpponent.transform.position;
-
-    //    // 1. Trigger the Dribbling Animation
-    //    if (opponentAnimator != null && !string.IsNullOrEmpty(dribbleAnimationTrigger))
-    //    {
-    //        opponentAnimator.SetTrigger(dribbleAnimationTrigger);
-    //    }
-    //    Coroutine movementCoroutine = StartCoroutine(DribbleMovementLogic());
-
-    //    // 2. Monitoring Loop
-    //    while (holdTimer < holdTimeRequired)
-    //    {
-    //        // Distance check between Player and the moving Opponent
-    //        float playerDistance = Vector3.Distance(playerRig.position, currentOpponent.transform.position);
-    //        float minRadius = Mathf.Min(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
-    //        float maxRadius = Mathf.Max(circle1.transform.lossyScale.x, circle2.transform.lossyScale.x) / 2f;
-
-    //        if (playerDistance >= minRadius && playerDistance <= maxRadius)
-    //        {
-    //            holdTimer += holdCheckInterval;
-    //        }
-    //        else
-    //        {
-    //            // Exit early if player fails
-    //            StopDribblingAndReset();
-    //            StopCoroutine(movementCoroutine);
-    //            scoreManager.RecordFinalScore();
-    //            ShowResults(false, "Out of position!");
-    //            AudioManager.Instance.StopAudio();
-    //            yield break;
-    //        }
-    //        yield return new WaitForSeconds(holdCheckInterval);
-    //    }
-
-    //    // 3. Success - Stop movement before the next sequence
-    //    StopDribblingAndReset();
-    //    StopCoroutine(movementCoroutine);
-
-    //    // --- SUPPORT STEAL SEQUENCE ---
-    //    if (supportPlayer != null)
-    //    {
-    //        supportPlayer.SetActive(true);
-    //        Animator supportAnimator = supportPlayer.GetComponent<Animator>();
-    //        if (supportAnimator != null) supportAnimator.SetBool("Move", true);
-
-    //        while (Vector3.Distance(supportPlayer.transform.position, currentOpponent.transform.position) > stealDistance)
-    //        {
-    //            supportPlayer.transform.position = Vector3.MoveTowards(supportPlayer.transform.position, currentOpponent.transform.position, supportApproachSpeed * Time.deltaTime);
-    //            supportPlayer.transform.LookAt(currentOpponent.transform.position);
-    //            yield return null;
-    //        }
-
-    //        if (supportAnimator != null)
-    //        {
-    //            supportAnimator.SetBool("Move", false);
-    //            supportAnimator.SetTrigger(stealAnimationTrigger);
-    //        }
-
-    //        yield return new WaitForSeconds(0.5f);
-    //        if (opponentBall != null) opponentBall.SetActive(false);
-    //        if (supportPlayerBall != null) supportPlayerBall.SetActive(true);
-    //        if (stealTarget != null)
-    //        {
-    //            // Trigger the Run animation (Ensure "IsRunning" or similar matches your Animator param)
-    //            if (supportAnimator != null) supportAnimator.SetBool("Run", true);
-
-    //            while (Vector3.Distance(supportPlayer.transform.position, stealTarget.position) > 0.1f)
-    //            {
-    //                supportPlayer.transform.position = Vector3.MoveTowards(
-    //                    supportPlayer.transform.position,
-    //                    stealTarget.position,
-    //                    supportApproachSpeed * Time.deltaTime
-    //                );
-
-    //                // Smoothly rotate towards the target
-    //                supportPlayer.transform.LookAt(stealTarget.position);
-
-    //                yield return null;
-    //            }
-
-    //            // Stop running once reached
-    //            if (supportAnimator != null) supportAnimator.SetBool("Run", false);
-    //        }
-    //        yield return new WaitForSeconds(1.0f);
-    //    }
-
-    //    scoreManager.RecordFinalScore();
-    //    ShowResults(true, $"Perfect Positioning!\n\nChapter Complete!\nTotal Score: {scoreManager.GetTotalScore()}");
-    //    AudioManager.Instance.PlayAudio(AudioManager.Instance.nextSessionDefending);
-    //}
-
     IEnumerator HoldPositionRoutine()
     {
         float holdTimer = 0f;
@@ -495,7 +351,7 @@ public class DefenceChapter2Right : MonoBehaviour
         if (outOfBoundsWarningUI != null) outOfBoundsWarningUI.SetActive(false);
 
         // 3. Success - Stop movement before the next sequence
-        StopDribblingAndReset();
+        StopDribblingAndReset(false);
         StopCoroutine(movementCoroutine);
 
         // --- SUPPORT STEAL SEQUENCE ---
@@ -642,7 +498,7 @@ public class DefenceChapter2Right : MonoBehaviour
     }
 
     [Header("Natural Dribble Settings")]
-    public float maxLateralDistance = 2.0f;
+    public float maxLateralDistance = 3.25f;
     public float dribbleMoveSpeed = 2.0f; // Higher speed for "darting" feel
     private Vector3 currentTargetPos;
     private Vector3 holdStartPosition;
@@ -672,9 +528,10 @@ public class DefenceChapter2Right : MonoBehaviour
         }
     }
 
-    private void StopDribblingAndReset()
+    private void StopDribblingAndReset(bool resetPosition = true)
     {
-        currentOpponent.transform.position = holdStartPosition; //
+        if (resetPosition)
+            currentOpponent.transform.position = holdStartPosition;
         if (opponentAnimator != null) opponentAnimator.Play("Idle"); //
     }
 }
