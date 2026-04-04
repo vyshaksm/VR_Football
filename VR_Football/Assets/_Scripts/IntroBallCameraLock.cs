@@ -5,45 +5,56 @@ public class IntroBallCameraLock : MonoBehaviour
     [SerializeField] private Transform rigRoot;
     [SerializeField] private Transform headTransform;
     [SerializeField] private Transform target;
-    [SerializeField] private float rotationSpeed = 240f;
-    [SerializeField] private bool lockYaw = true;
-    [SerializeField] private bool lockPitch = true;
+    [SerializeField] private bool lockPositionTracking = true;
+    [SerializeField] private bool lockRotationTracking = true;
 
-    private void Reset()
+    private OVRManager ovrManager;
+    private bool originalUsePositionTracking;
+    private bool originalUseRotationTracking;
+
+    private void Awake()
     {
         if (rigRoot == null) rigRoot = transform;
+        ovrManager = GetComponent<OVRManager>();
+
+        if (ovrManager != null)
+        {
+            originalUsePositionTracking = ovrManager.usePositionTracking;
+            originalUseRotationTracking = ovrManager.useRotationTracking;
+
+            if (lockPositionTracking) ovrManager.usePositionTracking = false;
+            if (lockRotationTracking) ovrManager.useRotationTracking = false;
+        }
     }
 
     private void LateUpdate()
     {
         if (rigRoot == null || headTransform == null || target == null) return;
 
-        if (lockYaw)
-        {
-            Vector3 flatForward = Vector3.ProjectOnPlane(headTransform.forward, Vector3.up);
-            Vector3 flatToTarget = Vector3.ProjectOnPlane(GetFocusPoint() - headTransform.position, Vector3.up);
+        Vector3 focusPoint = GetFocusPoint();
+        Vector3 lookDirection = focusPoint - headTransform.position;
+        if (lookDirection.sqrMagnitude <= 0.0001f) return;
 
-            if (flatForward.sqrMagnitude > 0.0001f && flatToTarget.sqrMagnitude > 0.0001f)
-            {
-                float yawDelta = Vector3.SignedAngle(flatForward, flatToTarget, Vector3.up);
-                float yawStep = Mathf.Clamp(yawDelta, -rotationSpeed * Time.deltaTime, rotationSpeed * Time.deltaTime);
-                rigRoot.RotateAround(headTransform.position, Vector3.up, yawStep);
-            }
-        }
+        Quaternion targetRotation = Quaternion.LookRotation(lookDirection.normalized, Vector3.up);
+        rigRoot.rotation = targetRotation;
+    }
 
-        if (lockPitch)
-        {
-            Vector3 toTarget = (GetFocusPoint() - headTransform.position).normalized;
-            Vector3 projectedForward = Vector3.ProjectOnPlane(headTransform.forward, headTransform.right);
-            Vector3 projectedTarget = Vector3.ProjectOnPlane(toTarget, headTransform.right);
+    private void OnDisable()
+    {
+        RestoreTrackingSettings();
+    }
 
-            if (projectedForward.sqrMagnitude > 0.0001f && projectedTarget.sqrMagnitude > 0.0001f)
-            {
-                float pitchDelta = Vector3.SignedAngle(projectedForward, projectedTarget, headTransform.right);
-                float pitchStep = Mathf.Clamp(pitchDelta, -rotationSpeed * Time.deltaTime, rotationSpeed * Time.deltaTime);
-                rigRoot.RotateAround(headTransform.position, headTransform.right, pitchStep);
-            }
-        }
+    private void OnDestroy()
+    {
+        RestoreTrackingSettings();
+    }
+
+    private void RestoreTrackingSettings()
+    {
+        if (ovrManager == null) return;
+
+        ovrManager.usePositionTracking = originalUsePositionTracking;
+        ovrManager.useRotationTracking = originalUseRotationTracking;
     }
 
     private Vector3 GetFocusPoint()
