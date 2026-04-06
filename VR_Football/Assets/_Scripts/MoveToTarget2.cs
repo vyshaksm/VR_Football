@@ -122,6 +122,7 @@ public class MoveToTarget2 : MonoBehaviour
 
     public void StopAndReset()
     {
+        StopAllCoroutines();
         isMoving = false;
         SetHighlight(false);
 

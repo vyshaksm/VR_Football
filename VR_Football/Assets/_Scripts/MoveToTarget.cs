@@ -109,6 +109,7 @@ public class MoveToTarget : MonoBehaviour
 
     public void StopAndReset()
     {
+        StopAllCoroutines();
         isMoving = false;
         SetHighlight(false);
         if (animator != null) animator.SetBool("Move", false);

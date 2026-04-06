@@ -98,6 +98,8 @@ public class PassingChapter1 : MonoBehaviour
 
         if (ball != null)
         {
+            ball.transform.SetParent(null);
+
             Rigidbody rb = ball.GetComponent<Rigidbody>();
             if (rb != null)
             {

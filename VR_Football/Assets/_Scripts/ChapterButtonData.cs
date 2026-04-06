@@ -54,7 +54,7 @@ public class ChapterButtonData : MonoBehaviour
             if (!VRGameManager.Instance.CurrentPlayer.HasCompletedTutorial(chapterName) && chapterTutorialVideo != null)
             {
                 // Show tutorial panel instead of launching immediately
-                VRGameManager.Instance.ShowTutorialPanel(chapterTutorialVideo, selectedContent, chapterName);
+                //VRGameManager.Instance.ShowTutorialPanel(chapterTutorialVideo, selectedContent, chapterName);
             }
             else
             {
